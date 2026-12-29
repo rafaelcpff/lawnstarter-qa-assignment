@@ -1,0 +1,13 @@
+# Recon notes: bush-trimming sign-up (dev)
+Captured with `tooling/recon.ts` + an exploratory Playwright walk (headless Chromium). Date: 2026-12-29.
+
+| # | Page / URL pattern | Ready signal | Key locators | Gotchas |
+|---|---|---|---|---|
+| 1 | `/cart/contact-info/?address=...&intent=bushTrimming&googlePlace=true` -> **redirects** to `/cart/<CARTID>/quote-questions` | text "Let's customize your quote" / "Where on the property?" | area: `getByText('Full Yard')` (checkbox role is `aria-disabled`, click the label text); shrubs: 3 react-select comboboxes with **no accessible name** -> scope via `getByTestId('label').filter({hasText: <question>})` parent; options `getByRole('option',{name:'3',exact:true})`; submit `getByRole('button',{name:'Get My Quote'})` | Loading interstitial ("We've found your property!") appears first; Get My Quote shows spinner and is disabled while quoting (up to ~10s) |
+| 2 | `/cart/<id>/scheduling` | heading text "Pick your Bush Trimming plan" | frequency `getByRole('button',{name:/Every 2 Months/})`; date `getByRole('textbox',{name:/EEEE/})`, opener `getByRole('button',{name:/Choose date/})`; calendar `getByRole('dialog')`, `Next month`, `gridcell` with numeric name and not disabled; `Continue` | Default date = earliest available. Calendar has empty filler gridcells (name empty) - filter `name: /^\d+$/`. Past days disabled. |
+| 3 | `/cart/<id>/account-and-payment` | text "Create your account" | email `getByRole('textbox',{name:'Email address'})`; Stripe Payment Element iframe `iframe[title="Secure payment input frame"]` -> `Card number`, `Expiration date`, `Security code`; terms checkbox; `Book Now` | Terms checkbox is a `div role=checkbox aria-disabled=true` -> Playwright refuses click; works with a real mouse click after `scrollIntoViewIfNeeded` (sticky footer overlaps it otherwise). Validation text "Please accept our Terms of Service" if unchecked. First/last name pre-filled from `name=` param. |
+| 4 | `https://dev-my.lawnstarter.com/onboarding/extra-services` | `getByRole('button',{name:'Get price for 0 services'})` | `getByRole('button',{name:'Skip and add services later'})` | Cross-domain navigation after Book Now (signup-web -> my) |
+| 5 | `/onboarding/details/property` | text "Property Details" | `getByRole('button',{name:'Save & continue'})` | Assignment says "Continue"; real label is **Save & continue** |
+| 6 | `/services` | text "Scheduled Services" | card text: "Bush Trimming", "Active: Every 8 weeks", quote details 3/0/0 | "Every 2 months" is displayed as **"Every 8 weeks"**; shows "Set Password" banner; pro assignment async ("Looking for a Pro") |
+
+Test data: card 4242 4242 4242 4242, exp any future (12/34), CVC 123. Unique email per run.
