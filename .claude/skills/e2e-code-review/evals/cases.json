@@ -2,7 +2,7 @@
   "skill": "e2e-code-review",
   "grader": "tooling/evals/run-evals.ts#review",
   "cases": [
-    { "id": "review-seeded-bugs", "artifact": "tooling/evals/fixtures/bad.spec.ts", "expectFindings": ["hard-sleep","xpath","nth-locator","force-click","hardcoded-email","networkidle","no-gate-tag","only","weak-assertion"] },
-    { "id": "review-clean-no-false-positive", "artifact": "tooling/evals/fixtures/clean.spec.ts", "expectFindings": [] }
+    { "id": "review-seeded-bugs", "runner": "review/seeded-bugs-all-found", "artifact": "tooling/evals/fixtures/bad.spec.ts", "expectFindings": ["hard-sleep","xpath","nth-locator","force-click","hardcoded-email","networkidle","no-gate-tag","only","weak-assertion"] },
+    { "id": "review-clean-no-false-positive", "runner": "review/clean-no-false-positive", "artifact": "tooling/evals/fixtures/clean.spec.ts", "expectFindings": [] }
   ]
 }

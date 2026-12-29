@@ -48,6 +48,19 @@ Designed from a captured network map (`npm run netmap`), then verified against t
 | After a declined booking "Book Now" can be clicked again | Card form is cleared (SetupIntent consumed) | Recovery test re-enters the card |
 Risk-based result: 4 product findings (docs/api-map section 4) and 7 faults proven safe (error shown, funnel stops, no order). Eval gap: the `api` grader checks structure and coverage, not whether assertions are *meaningful*; mutation testing (e.g. stub the API to return a wrong price and confirm a test fails) is the next step.
 
+## Round 4: scored weekly evals and drift detection
+Until now evals were pass/fail on each PR. A skill can degrade quietly (a check deleted, a grader loosened, the app's locators drifting) while everything stays green, so the weekly run is now *scored* and compared with history (details: docs/test-health.md).
+| Metric | Why |
+|---|---|
+| aggregate + per-suite score (passed checks / checks) | finer than pass/fail: shows a slow slide |
+| per-check pass/fail map | detects one check flipping pass -> fail |
+| total checks, suites, skills covered | detects silent weakening (a check or suite removed, a skill without evals) |
+| cases.json <-> runner consistency (`coverage` suite) | found real drift on first run: 5 of 9 declared case ids did not match the runner (`auto-live-run` vs `live-run-x3`, ...). Fixed with an explicit `runner` field per case |
+| live `@gate`x3 on the real app (pass, flaky, duration) | static graders cannot see app/locator drift |
+| triage agent verdict on the known real failure (needs key; else *skipped*) | model drift |
+The detector (`drift.ts`) and the flakiness maths are themselves graded by the `drift` and `flaky` suites (12 + 18 checks, e.g. "always-fail is stable-fail, not flaky", "2 pp wobble tolerated", "removed check flagged").
+Limits: the thresholds (5 pp, 2x duration, 4-run median) are starting points, to be tuned once a few weeks of history exist; the agent drift check is one sample (one fixture) and costs about $0.15 per run.
+
 ## Failure-triage agent: results
 | Check | Result |
 |---|---|

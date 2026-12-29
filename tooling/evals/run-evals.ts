@@ -2,14 +2,19 @@
  * Deterministic evals for the AI tooling (no LLM calls -> free, repeatable, CI-safe).
  * They grade the ARTIFACTS the skills produce (risk analysis, feature, spec) and
  * the reviewer's static rules against seeded-bug fixtures.
- * Usage: npm run evals [-- risk|gherkin|automation|review]
+ * Usage: npm run evals [-- risk|gherkin|automation|review|triage|api|flaky|drift] [--json eval-run.json]
+ * `--json` writes a scored run (per-suite score, per-check results, skill coverage, optional live/agent metrics)
+ * that tooling/evals/drift.ts compares with the history (weekly workflow).
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { parseArgs } from 'node:util';
 import { lintSpec } from '../lint/e2e-rules.ts';
 import { classify, fingerprint, parseReport } from '../triage/parse.ts';
 import { applyGuardrails, validateAgentOutput } from '../triage/schema.ts';
 import type { Failure, Triage } from '../triage/types.ts';
+import type { EvalRun, SuiteScore } from './drift.ts';
+import { gradeDrift, gradeFlaky } from './graders-health.ts';
 
 type Check = { name: string; ok: boolean; detail?: string };
 const read = (p: string) => (existsSync(p) ? readFileSync(p, 'utf8') : '');
@@ -128,15 +133,20 @@ export function gradeApiSuite(files: Record<string, string>, faults: string): Ch
   ];
 }
 
-const results: Array<{ suite: string; id: string; pass: boolean; detail: string }> = [];
+interface CaseResult { suite: string; id: string; pass: boolean; detail: string; expectFail: boolean; checks: Check[] }
+const results: CaseResult[] = [];
 function record(suite: string, id: string, checks: Check[], expectFail = false) {
   const failed = checks.filter((c) => !c.ok);
   const pass = expectFail ? failed.length > 0 : failed.length === 0;
-  results.push({ suite, id, pass, detail: expectFail ? `rejected as expected (${failed.length} checks failed)` : failed.map((c) => `${c.name}${c.detail ? ` [${c.detail}]` : ''}`).join('; ') });
+  results.push({ suite, id, pass, expectFail, checks, detail: expectFail ? `rejected as expected (${failed.length} checks failed)` : failed.map((c) => `${c.name}${c.detail ? ` [${c.detail}]` : ''}`).join('; ') });
 }
 
-const want = process.argv[2];
+const { values: cli, positionals } = parseArgs({ allowPositionals: true, options: { json: { type: 'string' } } });
+const want = positionals[0];
 const run = (s: string) => !want || want === s;
+const started = Date.now();
+let live: EvalRun['live'];
+let agent: EvalRun['agent'];
 
 if (run('risk')) {
   record('risk', 'signup-happy', gradeRisk(read('docs/signup-bush-trimming/risk-analysis.md')));
@@ -150,8 +160,13 @@ if (run('automation')) {
   record('automation', 'signup-spec', gradeAutomation(read('tests/e2e/signup/bush-trimming.spec.ts')));
   record('automation', 'fixture-bad', gradeAutomation(read('tooling/evals/fixtures/bad.spec.ts')), true);
   if (process.env.EVALS_LIVE) {
+    const t0 = Date.now();
     const r = spawnSync('npx', ['playwright', 'test', '--grep', '@gate', '--repeat-each=3'], { stdio: 'inherit' });
     record('automation', 'live-run-x3', [{ name: 'playwright exit 0', ok: r.status === 0 }]);
+    try {
+      const st = JSON.parse(readFileSync('playwright-results.json', 'utf8')).stats as { expected: number; unexpected: number; flaky: number };
+      live = { total: st.expected + st.unexpected + st.flaky, passed: st.expected, flaky: st.flaky, durationMs: Date.now() - t0 };
+    } catch { live = { total: 1, passed: r.status === 0 ? 1 : 0, flaky: 0, durationMs: Date.now() - t0 }; }
   }
 }
 if (run('triage')) record('triage', 'deterministic-layer', gradeTriage());
@@ -168,7 +183,68 @@ if (run('review')) {
   record('review', 'clean-no-false-positive', [{ name: 'zero findings', ok: reviewFindings(read('tooling/evals/fixtures/clean.spec.ts')).length === 0 }]);
 }
 
+if (run('flaky')) record('flaky', 'history-maths', gradeFlaky());
+if (run('drift')) record('drift', 'detector-rules', gradeDrift());
+
+// Optional (weekly, needs a key): the triage agent must still reach the verdict we know is right for the committed real failure.
+if (process.env.EVALS_AGENT && !want) {
+  if (!process.env.ANTHROPIC_API_KEY) agent = { skipped: true };
+  else {
+    const out = `/tmp/eval-agent-${Date.now()}`;
+    spawnSync('npx', ['tsx', 'tooling/triage/triage.ts', '--results', 'tooling/triage/fixtures/real-outcome-mismatch.json', '--out', out, '--budget', '1'], { encoding: 'utf8' });
+    try {
+      const t = JSON.parse(readFileSync(`${out}/report.json`, 'utf8'))[0] as { verdict: string; confidence: number; source: string };
+      const cost = Number(/cost \$([\d.]+)/.exec(readFileSync(`${out}/report.md`, 'utf8'))?.[1]);
+      agent = { verdict: t.verdict, confidence: t.confidence, correct: t.source === 'agent' && t.verdict === 'test-side', costUsd: Number.isFinite(cost) ? cost : undefined };
+    } catch { agent = { verdict: 'no-output', confidence: 0, correct: false }; }
+  }
+}
+
+// Skills <-> runner consistency: cases.json files are declarative; nothing else proves they match what the runner executes.
+interface SkillCases { skill: string; cases: Array<{ id: string; runner?: string; optional?: boolean; expectFail?: boolean }> }
+const skills: SkillCases[] = existsSync('.claude/skills')
+  ? readdirSync('.claude/skills').filter((d) => existsSync(`.claude/skills/${d}/evals/cases.json`)).map((d) => JSON.parse(readFileSync(`.claude/skills/${d}/evals/cases.json`, 'utf8')) as SkillCases)
+  : [];
+const uncovered: string[] = [];
+if (!want) {
+  const executed = new Set(results.map((r) => `${r.suite}/${r.id}`));
+  const owned = new Set(skills.flatMap((k) => k.cases.map((c) => c.runner)));
+  const ownedSuites = new Set([...owned].map((r) => r?.split('/')[0]));
+  const cov: Check[] = [];
+  for (const k of skills) {
+    const real = k.cases.filter((c) => !c.optional || executed.has(c.runner ?? ''));
+    const missing = real.filter((c) => !c.runner || !executed.has(c.runner));
+    cov.push({ name: `skill "${k.skill}": every declared case is executed by the runner`, ok: missing.length === 0, detail: missing.map((c) => `${c.id} -> ${c.runner ?? 'no runner'}`).join(', ') });
+    cov.push({ name: `skill "${k.skill}": has at least one positive and one rejection case`, ok: k.cases.some((c) => !/fixture-bad|seeded/.test(c.id)) && k.cases.length >= 2 });
+    if (missing.length || !k.cases.length) uncovered.push(k.skill);
+  }
+  const undeclared = [...executed].filter((r) => ownedSuites.has(r.split('/')[0]) && !owned.has(r) && r !== 'automation/live-run-x3');
+  cov.push({ name: 'every executed case of a skill suite is declared in its cases.json', ok: undeclared.length === 0, detail: undeclared.join(', ') });
+  cov.push({ name: 'the four skills all have evals', ok: skills.length >= 4 });
+  record('coverage', 'cases-match-runner', cov);
+}
+
 for (const r of results) console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.suite}/${r.id}${r.detail ? `  - ${r.detail}` : ''}`);
 const failed = results.filter((r) => !r.pass).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);
+
+if (cli.json) {
+  const suites: Record<string, SuiteScore> = {};
+  const checks: Record<string, boolean> = {};
+  for (const r of results) {
+    const s = (suites[r.suite] ??= { score: 0, checks: 0, passed: 0, cases: 0, ms: 0 });
+    s.cases++;
+    if (r.expectFail) { s.checks++; if (r.pass) s.passed++; checks[`${r.suite}/${r.id}|fixture rejected`] = r.pass; }
+    else for (const c of r.checks) { s.checks++; if (c.ok) s.passed++; checks[`${r.suite}/${r.id}|${c.name}`] = c.ok; }
+  }
+  for (const s of Object.values(suites)) s.score = s.checks ? Math.round((s.passed / s.checks) * 1000) / 1000 : 1;
+  const tc = Object.values(suites).reduce((n, s) => n + s.checks, 0), tp = Object.values(suites).reduce((n, s) => n + s.passed, 0);
+  const out: EvalRun = {
+    at: new Date().toISOString(), sha: (process.env.GITHUB_SHA ?? '').slice(0, 12), event: process.env.GITHUB_EVENT_NAME ?? 'local', durationMs: Date.now() - started,
+    aggregate: { score: tc ? Math.round((tp / tc) * 1000) / 1000 : 1, checks: tc, passedChecks: tp, cases: results.length, passedCases: results.length - failed },
+    suites, checks, skills: { total: skills.length, covered: skills.length - uncovered.length, uncovered }, live, agent,
+  };
+  writeFileSync(cli.json, `${JSON.stringify(out, null, 2)}\n`);
+  console.log(`Scored run written to ${cli.json} (aggregate ${(out.aggregate.score * 100).toFixed(1)}%)`);
+}
 process.exit(failed ? 1 : 0);

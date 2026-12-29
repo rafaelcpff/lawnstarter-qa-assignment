@@ -2,7 +2,7 @@
   "skill": "gherkin-test-cases",
   "grader": "tooling/evals/run-evals.ts#gherkin",
   "cases": [
-    { "id": "gherkin-signup", "artifact": "docs/signup-bush-trimming/signup-bush-trimming.feature", "expect": { "gate": true, "noImplWords": true, "riskTrace": true, "stepKeywords": ["shrub","every 2 months","card","skip","services"] } },
-    { "id": "gherkin-fixture-bad", "artifact": "tooling/evals/fixtures/bad.feature", "expectFail": true }
+    { "id": "gherkin-signup", "runner": "gherkin/signup", "artifact": "docs/signup-bush-trimming/signup-bush-trimming.feature", "expect": { "gate": true, "noImplWords": true, "riskTrace": true, "stepKeywords": ["shrub","every 2 months","card","skip","services"] } },
+    { "id": "gherkin-fixture-bad", "runner": "gherkin/fixture-bad", "artifact": "tooling/evals/fixtures/bad.feature", "expectFail": true }
   ]
 }

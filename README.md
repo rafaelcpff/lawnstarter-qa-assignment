@@ -44,6 +44,15 @@ Both are typecheck/lint/evals-checked first (gate job). Make both checks require
 ### 3.0.1 API and integration tests
 `tests/api` (project `api`, no browser) tests the sign-up GraphQL API and HTTP edges; `tests/e2e/signup/api-faults.spec.ts` injects 5xx/4xx at the browser to prove the funnel degrades safely. Designed from a captured network map: **[docs/api-map/signup-bush-trimming.md](docs/api-map/signup-bush-trimming.md)** (endpoints, risk-to-test matrix, findings). Re-capture the map with `npm run netmap`. Run locally: `npx playwright test --project=api`, `npx playwright test tests/e2e/signup/api-faults.spec.ts`. Known defects are encoded as `@known-defect` + `test.fail(...)`.
 
+### 3.0.2 Test health: flakiness history, weekly eval drift, dashboard
+| Workflow | When | What |
+|---|---|---|
+| `nightly.yml` | daily 03:00 UTC | full suite (all tests, both viewports + API) so every test gets samples |
+| `record-results.yml` | after every PR gate / nightly run | appends per-test outcomes + durations to `results-history.json` on the long-lived `ci-data` branch |
+| `flaky-report.yml` | daily 08:00 UTC | ranks tests by flakiness (flip rate / in-run retries), writes a summary, keeps one `Flaky test report` issue |
+| `evals.yml` (schedule) | weekly, Mon 06:00 UTC | scored evals + live `@gate`x3 on the real app, compared with history: score drops, flipped checks, removed checks, lost skill coverage -> `Eval regression` issue |
+A Claude artifact ("Test health dashboard") reads the same JSON for overview, daily results and trends. Everything is deterministic (no API key). Full description, metrics and thresholds: **[docs/test-health.md](docs/test-health.md)**. To seed history right away: Actions -> *Record test results* -> Run workflow -> `backfill: 20`.
+
 ### 3.1 Failure triage workflow (proposal - agent needs `ANTHROPIC_API_KEY`)
 `.github/workflows/triage.yml` runs **automatically after a red PR gate** (not for green runs, not for fork PRs) or manually via *Run workflow* with a `run_id`. It downloads the failed run's `playwright-results.json` + artifacts and runs `npm run triage`: deterministic parsing/fingerprints, then a **read-only Claude agent** that compares each failure with the code base and decides `test-side | environmental | flaky | product-bug (P0-P3)`, then deterministic **guardrails**, then GitHub issues (de-duplicated) + a PR comment.
 

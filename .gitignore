@@ -7,3 +7,4 @@ recon-output/
 .DS_Store
 playwright-results.json
 triage-output/
+eval-run.json
