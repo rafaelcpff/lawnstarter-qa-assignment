@@ -41,7 +41,14 @@ Stored per run: aggregate + per-suite score (passed checks / checks; a rejected 
 A regression fails the job and opens/updates one issue `Eval regression` (label `evals`); it closes itself when the next run is clean. The history is appended even on regression so it stays truthful. The detector itself is graded by the `drift` and `flaky` eval suites.
 
 ## 3. Dashboard (Claude artifact)
-"Test health dashboard" reads `results-history.json`, `eval-history.json` and `flaky-report.json` from the `ci-data` branch (`raw.githubusercontent.com`, public repo, no token). Overview, daily results, trends, flakiest/slowest tests, eval health; filters for scope, project and range. It computes everything client-side, so a stale page only needs a refresh.
+**"Test health dashboard"** (https://claude.ai/artifact/Bza7GnpcC1RnVwr7vDcd6e, private to the author; share from its page). Sections: overview (tests in the latest main run, passed / failed / flaky, 30-day pass rate, flaky-test count, run duration), daily results (stacked bars), trends (pass rate and duration per run), flakiest tests with outcome strips, slowest tests with change vs the previous 30 days, recent runs (links to GitHub), weekly eval health (score trend + latest suite scores).
+
+**Data path.** Artifact pages run in a sandbox whose CSP blocks `fetch` to GitHub, so the page cannot read the `ci-data` branch live. Instead the data is *attached as files*:
+```
+git fetch origin ci-data && mkdir -p /tmp/ci && for f in results-history.json eval-history.json; do git show origin/ci-data:$f > /tmp/ci/$f; done
+npm run dashboard:snapshot -- --data /tmp/ci --out /tmp/snap     # flat row files: summary, daily, runs, tests, evals, eval-suites
+```
+then re-upload the six JSON files to the artifact (ask Claude: "refresh the test health dashboard"; it uploads them and updates the dataset URLs). The page source is `tooling/dashboard/index.html`; the numbers on it are computed from the attached rows (every figure carries its dataset/field source mark). Because it is a snapshot, the footer shows when it was generated. A scheduled Claude routine can do the refresh daily if wanted; GitHub Actions cannot, because only Claude's artifact tools can upload.
 
 ## Operating notes
 - First data appears after the first run following the merge; to seed it immediately run **Record test results → Run workflow → backfill = 20** (older runs whose artifacts expired are skipped).
