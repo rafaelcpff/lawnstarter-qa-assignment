@@ -7,6 +7,7 @@
 | `gherkin` | The real feature + a bad one (click/css/xpath wording, no tags, no Given) | Parses; has `@gate` and a `@negative`/`@regression`; no implementation words; `# Risk:` trace per scenario; covers shrubs / frequency / card / skip / services |
 | `automation` | The real spec + a bad spec | No forbidden constructs (sleep, networkidle, force, xpath, nth, `.only`, hard-coded email); tagged `@gate`; `test.step`; web-first assertions; asserts on the services outcome. **Live run**: `EVALS_LIVE=1 npm run evals` runs `@gate` x3 |
 | `triage` | 8 error signatures, fingerprint stability, a **real** Playwright failure report, malformed/invented agent outputs, policy edge cases | Classifier verdicts as expected (incl. "outcome assertion != test-side"); fingerprints survive ids/timestamps/URLs; invalid agent JSON rejected; guardrails: `@gate` bug >= P1, low-confidence bug -> unknown, env signature beats shaky bug |
+| `api` | The real API/integration suites + a trivial bad suite | Asserts 200/301/400/401/404/405; >= 3 `@gate` API tests; >= 10 negative tests; GraphQL `errors[]` contract; auth boundary; every `@known-defect` has `test.fail` with a reason; no tokens/secrets in code; 500 *and* 503 injected; >= 6 tests assert the funnel did not advance; a fault test is in the PR gate |
 | `review` | Seeded-bug spec (9 defects) + clean spec | Reviewer rules must find **9/9** seeded defects and report **0** on the clean spec (false-positive check) |
 
 Graders are intentionally LLM-free: repeatable, free, and runnable in CI (`evals.yml`, and as a step in `pr-gate.yml`). The LLM-driven part (the skills) is judged by the *artifacts* it produces. The ultimate end-to-end eval is: does the generated test pass 3/3 (`--repeat-each`) against the real dev site.
@@ -35,6 +36,17 @@ Graders are intentionally LLM-free: repeatable, free, and runnable in CI (`evals
 
 ## Round 2: mobile-first viewport (new trip-ups for the automation skill)
 Adding the Pixel 7 project to an already-green desktop test produced 7 new failure modes (table in `docs/signup-bush-trimming/run-log.md`, #11-#17): modal vs popover date picker, collapsed Stripe accordion that ignores pointer events, layout-dependent accessible names, clipped iframe, sticky bar covering the checkbox, assertion that passed on hidden text, intermittent empty `/services`. All were folded into the `e2e-automation` playbook. Lesson for the tooling: **desktop green is not evidence for mobile**, so the skill now requires 3/3 on every project, mobile first. Eval gap: the deterministic `automation` grader cannot see viewport coverage; next step is a check that `playwright.config.ts` defines a mobile project and that gate tests run on it.
+
+## Round 3: API / integration tests
+Designed from a captured network map (`npm run netmap`), then verified against the real dev API. Where my assumptions were wrong (each fixed in the tests, and a lesson for the tooling):
+| Assumption | Reality | Change |
+|---|---|---|
+| Validation errors return 4xx | GraphQL returns **200 + `errors[]`**; only malformed JSON is 400 | Negative tests assert the error contract (`message`, `extensions.validation/guards`) |
+| `createProspect` lists the requested service | Catalogue has cross-sell services; bush trimming appears after pricing | Assert the catalogue shape, bush trimming in the pricing tests |
+| 0 shrubs leaks a price | Only when a valid price existed earlier on the same prospect (stale estimates) | Test re-prices the same prospect; kept as `@known-defect` |
+| `GET /v1/orders/1` is auth-protected | 405 (method) - the app writes with `PUT`; `GET /v1/services` is public | Test the real write endpoint; `/v1/services` became a 2xx test |
+| After a declined booking "Book Now" can be clicked again | Card form is cleared (SetupIntent consumed) | Recovery test re-enters the card |
+Risk-based result: 4 product findings (docs/api-map section 4) and 7 faults proven safe (error shown, funnel stops, no order). Eval gap: the `api` grader checks structure and coverage, not whether assertions are *meaningful*; mutation testing (e.g. stub the API to return a wrong price and confirm a test fails) is the next step.
 
 ## Failure-triage agent: results
 | Check | Result |

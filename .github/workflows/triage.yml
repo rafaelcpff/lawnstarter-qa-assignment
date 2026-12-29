@@ -63,11 +63,20 @@ jobs:
           cache: npm
       - run: npm ci
 
-      - name: Download test results of the failed run
+      - name: Download test results of the failed run (UI/integration gate)
         uses: actions/download-artifact@v4
         with:
           name: playwright-report
-          path: failed-run
+          path: failed-run/gate
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+
+      - name: Download test results of the failed run (API job)
+        continue-on-error: true # absent if the API job was skipped/cancelled
+        uses: actions/download-artifact@v4
+        with:
+          name: playwright-report-api
+          path: failed-run/api
           run-id: ${{ env.RUN_ID }}
           github-token: ${{ github.token }}
 
@@ -97,8 +106,8 @@ jobs:
           AGENT_FLAG: ${{ steps.agent.outputs.enabled != 'true' && '--no-agent' || '' }}
         run: |
           npm run triage -- \
-            --results failed-run/playwright-results.json \
-            --artifacts failed-run \
+            --results failed-run/gate/playwright-results.json,failed-run/api/playwright-results.json \
+            --artifacts failed-run/gate,failed-run/api \
             --run-url "$RUN_URL" \
             --base "origin/${{ github.event.repository.default_branch }}" \
             ${PR_NUMBER:+--pr "$PR_NUMBER"} \

@@ -110,6 +110,24 @@ export function gradeTriage(): Check[] {
   return checks;
 }
 
+/** API/integration suite: structural quality bar (status-code coverage, gate subset, negative paths, documented known defects). */
+export function gradeApiSuite(files: Record<string, string>, faults: string): Check[] {
+  const api = Object.values(files).join('\n');
+  const statuses = [200, 301, 400, 401, 404, 405];
+  return [
+    ...statuses.map((c) => ({ name: `asserts HTTP ${c}`, ok: new RegExp(`toBe\\(${c}\\)|toEqual\\(\\[?${c}`).test(api) || (c === 401 && /\[401, 403\]/.test(api)) })),
+    { name: 'has a fast @gate API subset', ok: (api.match(/'@api', '@gate'/g) ?? []).length >= 3 },
+    { name: 'has negative-path tests (>= 10)', ok: (api.match(/@negative/g) ?? []).length >= 10 },
+    { name: 'covers GraphQL error contract (errors[])', ok: /body\.errors/.test(api) },
+    { name: 'covers auth boundary (Unauthenticated / Prospect not found)', ok: /Unauthenticated/.test(api) && /Prospect not found/.test(api) },
+    { name: 'known defects use test.fail with a reason', ok: (api.match(/test\.fail\(true, '[^']{15,}'\)/g) ?? []).length === (api.match(/@known-defect/g) ?? []).length && /@known-defect/.test(api) },
+    { name: 'no hard-coded secrets/tokens', ok: !/eyJ[A-Za-z0-9_-]{20,}|sk_live|AKIA[0-9A-Z]{12}/.test(api + faults) },
+    { name: '5xx covered via fault injection (500 and 503)', ok: /httpFault\(500/.test(faults) && /httpFault\(503/.test(faults) },
+    { name: 'fault tests assert funnel does not advance', ok: (faults.match(/toHaveURL\(\//g) ?? []).length >= 6 },
+    { name: 'a fault test is in the PR gate', ok: /@integration', '@gate'/.test(faults) },
+  ];
+}
+
 const results: Array<{ suite: string; id: string; pass: boolean; detail: string }> = [];
 function record(suite: string, id: string, checks: Check[], expectFail = false) {
   const failed = checks.filter((c) => !c.ok);
@@ -137,6 +155,12 @@ if (run('automation')) {
   }
 }
 if (run('triage')) record('triage', 'deterministic-layer', gradeTriage());
+if (run('api')) {
+  record('api', 'suite-quality', gradeApiSuite(
+    { graphql: read('tests/api/signup-graphql.spec.ts'), http: read('tests/api/http-edge.spec.ts') },
+    read('tests/e2e/signup/api-faults.spec.ts')));
+  record('api', 'fixture-bad', gradeApiSuite({ x: "test('x', async () => { expect(1).toBe(1) })" }, ''), true);
+}
 if (run('review')) {
   const seeded = ['hard-sleep', 'xpath', 'nth-locator', 'force-click', 'hardcoded-email', 'networkidle', 'no-gate-tag', 'only', 'weak-assertion'];
   const got = reviewFindings(read('tooling/evals/fixtures/bad.spec.ts'));

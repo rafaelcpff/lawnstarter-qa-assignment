@@ -21,7 +21,8 @@ export class ServicesPage {
       await expect(title).not.toHaveCount(0, { timeout: 6_000 });
     }).toPass({ timeout: 60_000 });
     if (reloads) {
-      test.info().annotations.push({ type: 'issue', description: `/services showed "No services yet" right after booking; needed ${reloads} reload(s)` });
+      const description = `/services showed "No services yet" right after booking; needed ${reloads} reload(s)`;
+      try { test.info().annotations.push({ type: 'issue', description }); } catch { console.warn(description); } // outside a test run (tooling)
     }
     return reloads;
   }
