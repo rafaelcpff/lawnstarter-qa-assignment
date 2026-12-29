@@ -24,6 +24,9 @@ Output feeds the `gherkin-test-cases` skill.
 ## Gate rule (`@gate`)
 A scenario is `@gate` only if ALL hold: (a) revenue- or conversion-critical happy path, (b) failure would block most users, (c) deterministic and < ~3 min, (d) no unmocked dependency known to be flaky. Everything else is `@regression` (nightly / post-deploy). Maximum 1-3 gate tests per flow - the gate must stay fast. In the `Gate?` column write the gate scenario id (`G1`, `G2`) or `No`; several risks may share one id because one end-to-end scenario can cover them.
 
+## Platform matrix
+State the primary platform (here: mobile web first, desktop secondary) and which risks are layout-specific (pickers, payment widgets, master/detail). Gate tests run on all supported viewports; note any that are mobile-only.
+
 ## Output contract (checked by evals)
 Sections in this order: `## Flow steps`, `## Risk register` (table, sorted by score desc, columns: ID, Step, Risk, L, I, Score, Blast radius, Level, Gate?), `## Gate decision`, `## Variants`, `## Out of scope / skipped on purpose`, `## Assumptions & open questions`.
 Every step S1..Sn must appear in at least one risk row. Never invent endpoints or data - mark unknowns under Assumptions.

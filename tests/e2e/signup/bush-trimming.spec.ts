@@ -49,8 +49,10 @@ test(
 
     await test.step('Bush trimming is listed in My Services with the chosen plan', async () => {
       await services.expectLoaded();
+      await services.waitForService('Bush Trimming');
       // "Every 2 months" is rendered as "Every 8 weeks" in the customer app.
       await services.expectService('Bush Trimming', 'Every 8 weeks');
+      await services.openServiceDetails('Bush Trimming'); // mobile: opens the details; desktop: already visible
       await services.expectQuoteDetail(/under 5ft tall/, '3');
       await expect(page.getByText('Looking for a Pro')).toBeVisible();
     });
