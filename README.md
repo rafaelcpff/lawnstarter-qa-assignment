@@ -34,6 +34,16 @@ Other checks: `npm run typecheck`, `npm run lint`, `npm run evals`.
 - `.github/workflows/pr-gate.yml` - on every PR to `main` (and pushes to `main`): typecheck, lint, tooling evals, then `playwright test --grep @gate`. Report/traces are uploaded as an artifact. Mark the **"@gate E2E tests"** job as a required status check in branch protection to make it a real merge gate.
 - `.github/workflows/evals.yml` - tooling evals when `.claude/**`, `tooling/**`, `docs/**` change, and weekly.
 
+### 3.0 What the PR gate runs
+| Job | Command | What |
+|---|---|---|
+| `@gate E2E tests` | `playwright test --grep @gate` | UI happy path on **mobile + desktop**, API smoke (`@api @gate`, 7 tests), fault-injection integration (`@integration @gate`, pricing 503 and booking 500 on both viewports). ~1.5 min |
+| `API & integration tests` | `playwright test --project=api` | all 44 API tests: contract, negative 4xx, 3xx, auth boundary. ~15 s |
+Both are typecheck/lint/evals-checked first (gate job). Make both checks required in branch protection.
+
+### 3.0.1 API and integration tests
+`tests/api` (project `api`, no browser) tests the sign-up GraphQL API and HTTP edges; `tests/e2e/signup/api-faults.spec.ts` injects 5xx/4xx at the browser to prove the funnel degrades safely. Designed from a captured network map: **[docs/api-map/signup-bush-trimming.md](docs/api-map/signup-bush-trimming.md)** (endpoints, risk-to-test matrix, findings). Re-capture the map with `npm run netmap`. Run locally: `npx playwright test --project=api`, `npx playwright test tests/e2e/signup/api-faults.spec.ts`. Known defects are encoded as `@known-defect` + `test.fail(...)`.
+
 ### 3.1 Failure triage workflow (proposal - agent needs `ANTHROPIC_API_KEY`)
 `.github/workflows/triage.yml` runs **automatically after a red PR gate** (not for green runs, not for fork PRs) or manually via *Run workflow* with a `run_id`. It downloads the failed run's `playwright-results.json` + artifacts and runs `npm run triage`: deterministic parsing/fingerprints, then a **read-only Claude agent** that compares each failure with the code base and decides `test-side | environmental | flaky | product-bug (P0-P3)`, then deterministic **guardrails**, then GitHub issues (de-duplicated) + a PR comment.
 
@@ -77,7 +87,7 @@ See **[EVALS.md](EVALS.md)**: what was tested, what "good" means, where it faile
 - **Changed after real runs**: 7 failing runs of generated code (see `docs/signup-bush-trimming/run-log.md`) led to the playbook in `e2e-automation/SKILL.md`; the first reviewer rule had false positives; the gate-count contract was wrong (EVALS.md #1-#7).
 - **Rejected**: `force: true` for the `aria-disabled` terms checkbox (hides a real a11y defect) -> real mouse click + documented; `waitForTimeout`; typing into the date field (field ignores typing).
 
-## 6. Findings worth telling the product team (6-9 found by running on mobile)
+## 6. Findings worth telling the product team (UI + API; API ones detailed in docs/api-map)
 1. Terms-of-service checkbox exposes `aria-disabled="true"` while being clickable - broken for assistive tech and automation.
 2. React-select comboboxes (shrub counts) have no accessible name / label association.
 3. Date-picker popover closes on page scroll and drops the first "Next month" click.
@@ -86,7 +96,8 @@ See **[EVALS.md](EVALS.md)**: what was tested, what "good" means, where it faile
 6. **Mobile**: the Stripe "Card" accordion header ignores pointer clicks/taps in automation (keyboard Enter works); field labels differ per layout ("Expiration date" vs "Expiration (MM/YY)").
 7. `/services` intermittently shows **"No services yet"** right after a successful booking (needed a reload; recorded as a test annotation, seen on mobile and desktop under load). Possible read-model lag: worth an API/DB check.
 8. Mobile `/services` shows only a list card; details need a tap (not a bug, but the first assertion I wrote passed on hidden text - fixed).
-9. Copy drift: brief says "Continue", UI says "Save & continue"; "Every 2 months" is displayed as "Every 8 weeks".
+9. **API**: `updateProspectState` persists any string; `acceptEstimates([])` -> "Internal server error"; re-pricing with 0 shrubs keeps stale estimates while `priceUnavailable: true`; REST 404 leaks `debug_messages.exception` (see docs/api-map).
+10. Copy drift: brief says "Continue", UI says "Save & continue"; "Every 2 months" is displayed as "Every 8 weeks".
 
 ## 7. What I'd do next
 Run the pipeline on a second, unseen flow and compare; add an LLM-as-judge rubric with a labelled golden set; test-data cleanup/seed API instead of accumulating dev customers; contract tests on the quote API; a post-deploy `@regression` nightly job; mobile viewport project once the popover issue is fixed.

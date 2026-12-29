@@ -23,6 +23,8 @@ export default defineConfig({
   // Mobile is the primary experience (the shared demo video is a mobile viewport); desktop is secondary.
   // Both run the same specs. Chromium emulates the phone, so CI needs only one browser binary.
   projects: [
+    // API/integration tests: no browser, plain HTTP via the `request` fixture. Fast, so they also run in the PR gate.
+    { name: 'api', testDir: './tests/api', use: { extraHTTPHeaders: { accept: 'application/json' } } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },
   ],

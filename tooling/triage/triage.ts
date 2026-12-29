@@ -34,14 +34,21 @@ const { values: a } = parseArgs({
   },
 });
 
-if (!existsSync(a.results!)) { console.error(`No results file at ${a.results}. Run the tests first (npx playwright test).`); process.exit(2); }
-const { failures, total, passed } = parseReport(JSON.parse(readFileSync(a.results!, 'utf8')));
+// --results accepts a comma-separated list (e.g. UI gate report + API report): failures are merged.
+const resultFiles = a.results!.split(',').map((f) => f.trim()).filter((f) => existsSync(f));
+if (!resultFiles.length) { console.error(`No results file at ${a.results}. Run the tests first (npx playwright test).`); process.exit(2); }
+const parsed = resultFiles.map((f) => parseReport(JSON.parse(readFileSync(f, 'utf8'))));
+const failures = parsed.flatMap((p) => p.failures);
+const total = parsed.reduce((n, p) => n + p.total, 0);
+const passed = parsed.reduce((n, p) => n + p.passed, 0);
 // Artifacts downloaded from another CI run carry absolute paths of the original runner: remap them.
 if (a.artifacts) {
+  const dirs = a.artifacts.split(',').map((d) => d.trim());
   for (const f of failures) for (const att of f.attachments) {
     if (existsSync(att.path)) continue;
     const i = att.path.indexOf('test-results/');
-    if (i >= 0 && existsSync(join(a.artifacts, att.path.slice(i)))) att.path = join(a.artifacts, att.path.slice(i));
+    const hit = i >= 0 ? dirs.map((d) => join(d, att.path.slice(i))).find(existsSync) : undefined;
+    if (hit) att.path = hit;
   }
 }
 console.log(`Parsed ${total} test(s): ${passed} passed, ${failures.length} failed/flaky.`);
