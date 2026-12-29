@@ -1,0 +1,67 @@
+# Appends every finished "PR gate" / "Nightly full suite" run (pass OR fail) to results-history.json on the
+# long-lived `ci-data` branch. That file feeds the daily flakiness report and the test-health dashboard.
+# Deterministic: no LLM, no secrets beyond the built-in GITHUB_TOKEN. Details: docs/test-health.md
+name: Record test results
+
+on:
+  workflow_run:
+    workflows: ["PR gate", "Nightly full suite"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      backfill:
+        description: "Seed the history from the last N runs of each workflow (0 = do nothing)"
+        default: "0"
+
+permissions:
+  contents: write # push to the ci-data branch only (never main)
+  actions: read   # download artifacts of the finished run
+
+jobs:
+  record:
+    name: Append run to history
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Fork PRs are not recorded: their code is untrusted and they have no write access anyway.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.head_repository.full_name == github.repository
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4 # default branch: the recorder always runs main's code
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+
+      - name: Download result files of the finished run
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: reports
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Record the run
+        if: github.event_name == 'workflow_run'
+        env:
+          RUN: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          set -euo pipefail
+          files=$(find reports -name playwright-results.json | paste -sd, -)
+          if [ -z "$files" ]; then echo "No result files (run cancelled before tests?) - nothing to record"; exit 0; fi
+          started=$(jq -r .run_started_at <<<"$RUN"); updated=$(jq -r .updated_at <<<"$RUN")
+          dur=$(( ($(date -d "$updated" +%s) - $(date -d "$started" +%s)) * 1000 ))
+          tooling/ci-data.sh "record $(jq -r .name <<<"$RUN") #$(jq -r .run_number <<<"$RUN")" \
+            npx tsx tooling/flaky/record.ts "$files" \
+              --run-id "$(jq -r .id <<<"$RUN")" --attempt "$(jq -r .run_attempt <<<"$RUN")" --run-number "$(jq -r .run_number <<<"$RUN")" \
+              --sha "$(jq -r .head_sha <<<"$RUN")" --branch "$(jq -r .head_branch <<<"$RUN")" --event "$(jq -r .event <<<"$RUN")" \
+              --workflow "$(jq -r .name <<<"$RUN")" --started-at "$started" --duration-ms "$dur"
+
+      - name: Backfill from past runs
+        if: github.event_name == 'workflow_dispatch' && inputs.backfill != '0'
+        run: tooling/ci-data.sh "backfill last ${{ inputs.backfill }} runs" npx tsx tooling/flaky/backfill.ts --limit "${{ inputs.backfill }}"

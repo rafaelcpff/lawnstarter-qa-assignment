@@ -2,7 +2,7 @@
   "skill": "risk-analysis",
   "grader": "tooling/evals/run-evals.ts#risk",
   "cases": [
-    { "id": "risk-signup-happy", "input": "Bush trimming sign-up (7 steps from the assignment)", "artifact": "docs/signup-bush-trimming/risk-analysis.md", "expect": { "sections": ["## Flow steps","## Risk register","## Gate decision","## Variants","## Out of scope / skipped on purpose","## Assumptions & open questions"], "stepsCovered": 7, "maxGate": 3, "sortedDesc": true } },
-    { "id": "risk-fixture-bad", "input": "Deliberately flawed analysis (unsorted, all scores 25, 5 gates, missing sections)", "artifact": "tooling/evals/fixtures/risk-bad.md", "expectFail": true }
+    { "id": "risk-signup-happy", "runner": "risk/signup-happy", "input": "Bush trimming sign-up (7 steps from the assignment)", "artifact": "docs/signup-bush-trimming/risk-analysis.md", "expect": { "sections": ["## Flow steps","## Risk register","## Gate decision","## Variants","## Out of scope / skipped on purpose","## Assumptions & open questions"], "stepsCovered": 7, "maxGate": 3, "sortedDesc": true } },
+    { "id": "risk-fixture-bad", "runner": "risk/fixture-bad", "input": "Deliberately flawed analysis (unsorted, all scores 25, 5 gates, missing sections)", "artifact": "tooling/evals/fixtures/risk-bad.md", "expectFail": true }
   ]
 }

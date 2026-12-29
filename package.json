@@ -14,7 +14,11 @@
     "evals": "tsx tooling/evals/run-evals.ts",
     "triage": "tsx tooling/triage/triage.ts",
     "triage:local": "playwright test; tsx tooling/triage/triage.ts --subscription",
-    "netmap": "tsx tooling/netmap.ts"
+    "netmap": "tsx tooling/netmap.ts",
+    "flaky:record": "tsx tooling/flaky/record.ts",
+    "flaky:report": "tsx tooling/flaky/report.ts",
+    "evals:json": "tsx tooling/evals/run-evals.ts --json eval-run.json",
+    "evals:drift": "tsx tooling/evals/drift.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

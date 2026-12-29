@@ -49,6 +49,14 @@ jobs:
             test-results/
             playwright-results.json
           retention-days: 14
+      # Tiny artifact (JSON only) consumed by the record-results workflow (flakiness history).
+      - name: Upload results JSON
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-gate
+          path: playwright-results.json
+          retention-days: 14
 
   api:
     name: "API & integration tests"
@@ -74,4 +82,11 @@ jobs:
             playwright-report/
             test-results/
             playwright-results.json
+          retention-days: 14
+      - name: Upload results JSON
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-api
+          path: playwright-results.json
           retention-days: 14

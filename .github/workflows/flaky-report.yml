@@ -1,0 +1,50 @@
+# Daily deterministic flakiness report from results-history.json (branch `ci-data`).
+# Score = max(flip rate between consecutive runs, in-run retry rate). Always-pass and always-fail are both
+# "consistent"; always-fail is reported separately as broken. Opens/updates ONE issue when a test is flaky.
+name: Flaky test report
+
+on:
+  schedule:
+    - cron: "0 8 * * *" # after the 03:00 nightly run
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the report to ci-data
+  issues: write
+
+jobs:
+  report:
+    name: Build flakiness report
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+
+      - name: Generate report and store it on ci-data
+        run: tooling/ci-data.sh "flaky report $(date -u +%F)" npx tsx tooling/flaky/report.ts --days 14 --scope main
+
+      - name: Job summary
+        run: cat ../ci-data-checkout/flaky-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open, update or close the "Flaky test report" issue
+        run: |
+          set -euo pipefail
+          report=../ci-data-checkout/flaky-report.json
+          flaky=$(jq '.counts.flaky' "$report")
+          title="Flaky test report"
+          existing=$(gh issue list --state open --label flaky --search "\"$title\" in:title" --json number -q '.[0].number // empty')
+          gh label create flaky --color fbca04 --description "Test with an unstable outcome across runs" 2>/dev/null || true
+          if [ "$flaky" -gt 0 ]; then
+            { echo "Updated $(date -u +%F). Source: flaky-report workflow, data on branch \`ci-data\`."; echo; cat ../ci-data-checkout/flaky-report.md; } > body.md
+            if [ -n "$existing" ]; then gh issue edit "$existing" --body-file body.md; else gh issue create --title "$title" --label flaky --body-file body.md; fi
+          elif [ -n "$existing" ]; then
+            gh issue close "$existing" --comment "No test is above the flakiness threshold in the last window. Closing."
+          fi

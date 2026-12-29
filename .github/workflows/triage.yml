@@ -13,7 +13,7 @@ name: Failure triage
 
 on:
   workflow_run:
-    workflows: ["PR gate"]
+    workflows: ["PR gate", "Nightly full suite"]
     types: [completed]
   workflow_dispatch:
     inputs:

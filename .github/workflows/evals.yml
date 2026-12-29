@@ -1,3 +1,9 @@
+# Tooling evals.
+#  - On PRs touching the tooling: plain pass/fail (no history is written).
+#  - Weekly (Mon 06:00 UTC) and on demand: SCORED run + live stability check on the real app, appended to
+#    eval-history.json on the `ci-data` branch and compared with previous runs. A regression (score drop, a check that
+#    flipped pass->fail, removed checks, lost skill coverage, flaky live run, wrong triage-agent verdict) fails the job
+#    and opens/updates one "Eval regression" issue. Details: docs/test-health.md
 name: Tooling evals
 
 on:
@@ -8,12 +14,16 @@ on:
     - cron: "0 6 * * 1"
 
 permissions:
-  contents: read
+  contents: write # push eval-history.json to ci-data (scheduled/dispatch runs only)
+  issues: write
 
 jobs:
   evals:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,4 +31,51 @@ jobs:
           node-version: lts/*
           cache: npm
       - run: npm ci
-      - run: npm run evals
+
+      - name: "Evals (PR - pass/fail)"
+        if: github.event_name == 'pull_request'
+        run: npm run evals
+
+      - name: Install Chromium (live stability check)
+        if: github.event_name != 'pull_request'
+        run: npx playwright install --with-deps chromium
+
+      - name: Evals (scored, with live run on the real app)
+        id: evals
+        if: github.event_name != 'pull_request'
+        continue-on-error: true # still record the scores of a failing run
+        run: npm run evals -- --json eval-run.json
+        env:
+          EVALS_LIVE: "1"
+          EVALS_AGENT: "1" # runs only when the ANTHROPIC_API_KEY secret exists; otherwise recorded as skipped
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CI: "true"
+
+      - name: Compare with history and store the run
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          test -f eval-run.json || { echo "evals produced no eval-run.json"; exit 1; }
+          tooling/ci-data.sh "eval scores $(date -u +%F)" \
+            npx tsx tooling/evals/drift.ts --current "$PWD/eval-run.json" --append \
+              --md "$PWD/drift.md" --result "$PWD/drift-result.json"
+          cat drift.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open/update the "Eval regression" issue
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          title="Eval regression"
+          existing=$(gh issue list --state open --label evals --search "\"$title\" in:title" --json number -q '.[0].number // empty')
+          gh label create evals --color 5319e7 --description "Skill evals drifted or regressed" 2>/dev/null || true
+          if [ "$(jq .regressions drift-result.json)" -gt 0 ] || [ "${{ steps.evals.outcome }}" = "failure" ]; then
+            { echo "Weekly eval run $(date -u +%F) (run ${{ github.run_id }})."; echo; cat drift.md; } > body.md
+            if [ -n "$existing" ]; then gh issue edit "$existing" --body-file body.md; else gh issue create --title "$title" --label evals --body-file body.md; fi
+          elif [ -n "$existing" ]; then
+            gh issue close "$existing" --comment "Weekly evals are back to baseline."
+          fi
+
+      - name: Fail on regression
+        if: github.event_name != 'pull_request'
+        run: |
+          [ "$(jq .regressions drift-result.json)" -eq 0 ] && [ "${{ steps.evals.outcome }}" != "failure" ]

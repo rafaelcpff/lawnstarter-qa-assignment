@@ -2,8 +2,8 @@
   "skill": "e2e-automation",
   "grader": "tooling/evals/run-evals.ts#automation",
   "cases": [
-    { "id": "auto-signup-spec", "artifact": "tests/e2e/signup/bush-trimming.spec.ts", "expect": { "tag": "@gate", "forbidden": ["waitForTimeout","networkidle","force: true","xpath=","nth("], "requires": ["test.step","expect("], "hardcodedEmail": false } },
-    { "id": "auto-fixture-bad", "artifact": "tooling/evals/fixtures/bad.spec.ts", "expectFail": true },
-    { "id": "auto-live-run", "run": "npx playwright test --grep @gate --repeat-each=3", "expect": { "exit": 0 }, "optional": true, "note": "needs network; run with EVALS_LIVE=1" }
+    { "id": "auto-signup-spec", "runner": "automation/signup-spec", "artifact": "tests/e2e/signup/bush-trimming.spec.ts", "expect": { "tag": "@gate", "forbidden": ["waitForTimeout","networkidle","force: true","xpath=","nth("], "requires": ["test.step","expect("], "hardcodedEmail": false } },
+    { "id": "auto-fixture-bad", "runner": "automation/fixture-bad", "artifact": "tooling/evals/fixtures/bad.spec.ts", "expectFail": true },
+    { "id": "auto-live-run", "runner": "automation/live-run-x3", "optional": true, "run": "npx playwright test --grep @gate --repeat-each=3", "expect": { "exit": 0 }, "optional": true, "note": "needs network; run with EVALS_LIVE=1" }
   ]
 }
