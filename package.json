@@ -18,7 +18,8 @@
     "flaky:record": "tsx tooling/flaky/record.ts",
     "flaky:report": "tsx tooling/flaky/report.ts",
     "evals:json": "tsx tooling/evals/run-evals.ts --json eval-run.json",
-    "evals:drift": "tsx tooling/evals/drift.ts"
+    "evals:drift": "tsx tooling/evals/drift.ts",
+    "dashboard:snapshot": "tsx tooling/dashboard/snapshot.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

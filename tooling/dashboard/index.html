@@ -1,0 +1,257 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.th { font-family: var(--font-anthropic-sans); color: var(--color-fg); max-width: 1100px; margin: 0 auto; }
+.th h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-xs); }
+.th h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-xl) 0 var(--cds-gap-sm); }
+.th p { margin: 0 0 var(--cds-gap-sm); }
+.th .th-lede { font-size: var(--cds-font-size-heading); }
+.th .th-muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.th-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+.th-card, .th-panel { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.th-k { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.th-v { font-family: var(--font-anthropic-serif); font-size: 28px; line-height: 1.2; font-variant-numeric: tabular-nums; margin: 2px 0; }
+.th-v.bad { color: var(--color-bad); } .th-v.warn { color: var(--color-warn); } .th-v.ok { color: var(--color-ok); }
+.th-s { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.th-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-md); }
+.th-chart { position: relative; min-height: 200px; }
+.th-chart svg { display: block; width: 100%; }
+.th-chart text { font-size: 11px; fill: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+.th-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); color: var(--cds-text-secondary); border-radius: var(--cds-radius); padding: 6px 8px; font-size: 12px; white-space: nowrap; z-index: 2; }
+.th-legend { display: flex; gap: var(--cds-gap-md); flex-wrap: wrap; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-xs); }
+.th-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.th-wrap { overflow-x: auto; }
+.th table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+.th th { text-align: left; color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.th td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; font-variant-numeric: tabular-nums; }
+.th td.t { min-width: 220px; white-space: normal; overflow-wrap: anywhere; }
+.th td.n { text-align: right; } .th th.n { text-align: right; }
+.th .strip { display: inline-flex; gap: 2px; }
+.th .strip b { width: 8px; height: 14px; border-radius: 2px; display: inline-block; }
+.th .tag { padding: 1px 6px; border-radius: 8px; border: 1px solid var(--color-border-line); }
+.th .tag.flaky { color: var(--color-warn); border-color: var(--color-warn); } .th .tag.stable-fail { color: var(--color-bad); border-color: var(--color-bad); }
+.th a { color: inherit; }
+.th .empty { color: var(--color-fg-muted); padding: var(--cds-pad-md) 0; }
+</style>
+<div class="th">
+  <h1>Test health</h1>
+  <p class="th-lede" id="lede" data-draw="lede">—</p>
+  <p class="th-muted" data-draw="note"></p>
+
+  <h2 id="overview">Overview</h2>
+  <div class="th-cards">
+    <div class="th-card"><div class="th-k">Tests in latest main run</div><div class="th-v dash-skeleton" data-draw="c-latestExecuted" data-source="summary" data-field="latestExecuted" data-row="0"></div><div class="th-s" data-draw="c-latest-sub"></div></div>
+    <div class="th-card"><div class="th-k">Passed</div><div class="th-v ok dash-skeleton" data-draw="c-latestPassed" data-source="summary" data-field="latestPassed" data-row="0"></div><div class="th-s">latest main run</div></div>
+    <div class="th-card"><div class="th-k">Failed</div><div class="th-v dash-skeleton" data-draw="c-latestFailed" data-source="summary" data-field="latestFailed" data-row="0"></div><div class="th-s">latest main run</div></div>
+    <div class="th-card"><div class="th-k">Flaky in run (passed on retry)</div><div class="th-v dash-skeleton" data-draw="c-latestFlaky" data-source="summary" data-field="latestFlaky" data-row="0"></div><div class="th-s">latest main run</div></div>
+    <div class="th-card"><div class="th-k">Pass rate</div><div class="th-v dash-skeleton" data-draw="c-windowPassRate" data-source="summary" data-field="windowPassRate" data-row="0"></div><div class="th-s" data-draw="c-window-sub"></div></div>
+    <div class="th-card"><div class="th-k">Flaky tests</div><div class="th-v dash-skeleton" data-draw="c-flakyTests" data-source="summary" data-field="flakyTests" data-row="0"></div><div class="th-s" data-draw="c-flaky-sub"></div></div>
+    <div class="th-card"><div class="th-k">Latest run duration</div><div class="th-v dash-skeleton" data-draw="c-latestDurationSec" data-source="summary" data-field="latestDurationSec" data-row="0"></div><div class="th-s">wall clock</div></div>
+  </div>
+
+  <h2 id="daily">Daily results</h2>
+  <div class="th-panel">
+    <div class="th-legend"><span><i style="background:var(--color-ok)"></i>passed</span><span><i style="background:var(--color-warn)"></i>flaky (passed on retry)</span><span><i style="background:var(--color-bad)"></i>failed</span></div>
+    <div class="th-chart" data-draw="daily" data-source="daily"></div>
+    <p class="th-muted">Test executions per day on main (push and nightly runs; PR runs excluded). One run executes every test of its workflow once.</p>
+  </div>
+
+  <h2 id="trends">Trends</h2>
+  <div class="th-grid2">
+    <div class="th-panel"><div class="th-k">Pass rate per run (main)</div><div class="th-chart" data-draw="trend-rate" data-source="runs"></div></div>
+    <div class="th-panel"><div class="th-k">Run duration per run (main)</div><div class="th-chart" data-draw="trend-dur" data-source="runs"></div></div>
+  </div>
+
+  <h2 id="flaky">Flakiest tests</h2>
+  <p class="th-muted">Score = max(flip rate between consecutive runs, in-run retry rate); flaky from 0.10, judged with at least 5 runs. Strips show the last outcomes, oldest to newest.</p>
+  <div class="th-panel th-wrap">
+    <table data-source="tests" data-row-key="id">
+      <thead><tr><th data-field="title">Test</th><th data-field="project">Project</th><th class="n" data-field="samples">Runs</th><th class="n" data-field="score">Score</th><th data-field="classification">Status</th><th data-field="outcomes">Last outcomes</th></tr></thead>
+      <tbody data-draw="t-flaky"></tbody>
+    </table>
+    <p class="empty" data-draw="t-flaky-empty"></p>
+  </div>
+
+  <h2 id="slow">Slowest tests</h2>
+  <div class="th-panel th-wrap">
+    <table data-source="tests" data-row-key="id">
+      <thead><tr><th data-field="title">Test</th><th data-field="project">Project</th><th class="n" data-field="meanMs">Mean</th><th class="n" data-field="p95Ms">p95</th><th class="n" data-field="changePct">Change vs previous 30 days</th></tr></thead>
+      <tbody data-draw="t-slow"></tbody>
+    </table>
+  </div>
+
+  <h2 id="runs">Recent runs</h2>
+  <div class="th-panel th-wrap">
+    <table data-source="runs" data-row-key="runId">
+      <thead><tr><th data-field="startedAt">When (UTC)</th><th data-field="workflow">Workflow</th><th data-field="branch">Branch</th><th data-field="event">Event</th><th class="n" data-field="passed">Passed</th><th class="n" data-field="failed">Failed</th><th class="n" data-field="flaky">Flaky</th><th class="n" data-field="durationSec">Duration</th></tr></thead>
+      <tbody data-draw="t-runs"></tbody>
+    </table>
+  </div>
+
+  <h2 id="evals">Eval health (weekly)</h2>
+  <div class="th-grid2">
+    <div class="th-panel"><div class="th-k">Aggregate eval score per weekly run</div><div class="th-chart" data-draw="trend-eval" data-source="evals"></div></div>
+    <div class="th-panel th-wrap"><div class="th-k">Suite scores, latest run</div>
+      <table data-source="latestSuites" data-row-key="suite">
+        <thead><tr><th data-field="suite">Suite</th><th class="n" data-field="score">Score</th><th class="n" data-field="checks">Checks</th></tr></thead>
+        <tbody data-draw="t-suites"></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="th-muted" data-draw="foot"></p>
+</div>
+<script>
+(function () {
+  const G = (id) => { const g = dash.data(id); return g.status === 'ok' ? g.data : null; };
+  const fmtSec = (s) => (s >= 60 ? Math.floor(s / 60) + 'm ' + (s % 60) + 's' : s + 's');
+  const fmtMs = (ms) => (ms >= 1000 ? (ms / 1000).toFixed(1) + ' s' : ms + ' ms');
+  const pct = (v) => (v == null ? 'n/a' : v + '%');
+  const day = d3.utcFormat('%b %d');
+  const stamp = d3.utcFormat('%b %d %H:%M');
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const safeUrl = (u) => (/^https?:\/\//.test(u) ? u : null);
+  const sum = () => { const d = G('summary'); return d && d[0] ? d[0] : null; };
+  const loading = (id) => dash.data(id).status === 'loading';
+
+  // ---- numbers + sentences
+  const cards = { latestExecuted: (v) => v, latestPassed: (v) => v, latestFailed: (v) => v, latestFlaky: (v) => v, windowPassRate: pct, flakyTests: (v) => v, latestDurationSec: fmtSec };
+  Object.keys(cards).forEach((f) => dash.draw('c-' + f, (el) => {
+    const s = sum();
+    if (!s) { if (!loading('summary')) el.classList.remove('dash-skeleton'); el.textContent = '—'; return; }
+    el.classList.remove('dash-skeleton'); el.textContent = String(cards[f](s[f]));
+    if (f === 'latestFailed') el.classList.toggle('bad', s[f] > 0);
+    if (f === 'latestFlaky' || f === 'flakyTests') el.classList.toggle('warn', s[f] > 0);
+  }));
+  dash.draw('c-latest-sub', (el) => { const s = sum(); el.textContent = s ? (s.latestWorkflow || 'no run yet') + (s.latestRunNumber ? ' #' + s.latestRunNumber : '') : ''; });
+  dash.draw('c-window-sub', (el) => { const s = sum(); el.textContent = s ? 'last ' + s.windowDays + ' days, main' : ''; });
+  dash.draw('c-flaky-sub', (el) => { const s = sum(); el.textContent = s ? 'of ' + s.testsTracked + ' tracked' : ''; });
+
+  function span(src, field, text) { const b = mk('b', null, text); b.dataset.source = src; b.dataset.field = field; b.dataset.row = '0'; return b; }
+  dash.draw('lede', (el) => {
+    const s = sum();
+    if (!s) { el.textContent = '—'; return; }
+    el.replaceChildren();
+    if (!s.latestExecuted) { el.textContent = 'No runs recorded yet.'; return; }
+    const bad = s.latestFailed > 0;
+    el.append('Latest main run: ', span('summary', 'latestPassed', s.latestPassed), ' of ', span('summary', 'latestExecuted', s.latestExecuted), bad ? ' passed, ' : ' tests passed, ', span('summary', 'latestFailed', s.latestFailed), ' failed. ',
+      s.flakyTests > 0 ? [span('summary', 'flakyTests', s.flakyTests), ' flaky test(s) to look at.'] : 'No flaky test detected.');
+  });
+  dash.draw('note', (el) => {
+    const s = sum();
+    el.textContent = s && s.testsTracked && s.insufficientTests === s.testsTracked
+      ? 'Still collecting history: a test needs at least 5 runs before it is called stable or flaky, so no verdict is possible yet. The numbers below fill in as nightly runs accumulate.' : '';
+  });
+
+  // ---- charts
+  function tip(el) { let t = el.querySelector('.th-tip'); if (!t) { t = mk('div', 'th-tip'); t.hidden = true; el.append(t); } return t; }
+  function showTip(el, t, html, x, y) {
+    t.replaceChildren(...html.map((l, i) => mk(i ? 'div' : 'b', null, l))); t.hidden = false;
+    const w = t.offsetWidth; t.style.left = Math.max(0, Math.min(el.clientWidth - w, x - w / 2)) + 'px'; t.style.top = Math.max(0, y - t.offsetHeight - 8) + 'px';
+  }
+  function frame(el, h, label) {
+    el.replaceChildren();
+    const w = Math.max(260, el.clientWidth);
+    const svg = d3.select(el).append('svg').attr('viewBox', '0 0 ' + w + ' ' + h).attr('height', h).attr('role', 'img').attr('aria-label', label);
+    return { svg, w, h };
+  }
+  function yAxis(svg, ys, m, w, fmt) {
+    ys.ticks(4).forEach((v) => {
+      svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', ys(v)).attr('y2', ys(v)).style('stroke', 'var(--cds-chart-grid)');
+      svg.append('text').attr('x', m.l - 6).attr('y', ys(v) + 4).attr('text-anchor', 'end').text(fmt(v));
+    });
+  }
+  function xLabels(svg, labels, xs, m, h, w) {
+    const step = Math.max(1, Math.ceil(labels.length / Math.max(1, Math.floor((w - m.l - m.r) / 70))));
+    labels.forEach((l, i) => { if (i % step === 0) svg.append('text').attr('x', xs(i)).attr('y', h - 8).attr('text-anchor', 'middle').text(l); });
+  }
+  function lineChart(el, rows, o) {
+    if (!rows.length) { el.replaceChildren(mk('div', 'empty', o.empty || 'No data yet.')); return; }
+    const { svg, w, h } = frame(el, 200, o.label), m = { t: 14, r: 40, b: 28, l: 46 };
+    const xs = d3.scalePoint().domain(rows.map((_, i) => i)).range([m.l, w - m.r]).padding(0.5);
+    const ys = d3.scaleLinear().domain(o.domain(rows)).nice().range([h - m.b, m.t]);
+    yAxis(svg, ys, m, w, o.fmt); xLabels(svg, rows.map(o.xl), xs, m, h, w);
+    const col = dash.colors[o.ci || 0];
+    svg.append('path').attr('d', d3.line().x((d, i) => xs(i)).y((d) => ys(o.y(d)))(rows)).style('fill', 'none').style('stroke', col).style('stroke-width', 2);
+    svg.selectAll('circle').data(rows).join('circle').attr('cx', (d, i) => xs(i)).attr('cy', (d) => ys(o.y(d))).attr('r', 3.5).style('fill', col);
+    const last = rows[rows.length - 1];
+    svg.append('text').attr('x', xs(rows.length - 1) + 8).attr('y', ys(o.y(last)) + 4).text(o.fmt(o.y(last)));
+    const t = tip(el);
+    svg.on('pointermove', (ev) => {
+      const px = ev.offsetX * (w / el.clientWidth); let bi = 0;
+      rows.forEach((d, i) => { if (Math.abs(xs(i) - px) < Math.abs(xs(bi) - px)) bi = i; });
+      showTip(el, t, o.tip(rows[bi]), xs(bi) * (el.clientWidth / w), ys(o.y(rows[bi])));
+    }).on('pointerleave', () => { t.hidden = true; });
+  }
+  const mainRuns = () => (G('runs') || []).filter((r) => r.scope === 'main' && r.executed > 0);
+  const runTip = (r) => [r.workflow + ' #' + r.runNumber, stamp(new Date(r.startedAt)) + ' UTC', r.passed + ' passed, ' + r.flaky + ' flaky, ' + r.failed + ' failed', fmtSec(r.durationSec)];
+  dash.draw('trend-rate', (el) => lineChart(el, mainRuns(), { label: 'Pass rate per main run', y: (r) => r.passRate, domain: (rows) => [Math.min(95, d3.min(rows, (r) => r.passRate)), 100], fmt: (v) => v + '%', xl: (r) => day(new Date(r.startedAt)) + ' #' + r.runNumber, tip: runTip, empty: 'No main runs recorded yet.' }));
+  dash.draw('trend-dur', (el) => lineChart(el, mainRuns(), { label: 'Run duration per main run', y: (r) => r.durationSec, domain: (rows) => [0, d3.max(rows, (r) => r.durationSec)], fmt: fmtSec, xl: (r) => day(new Date(r.startedAt)) + ' #' + r.runNumber, tip: runTip, ci: 1, empty: 'No main runs recorded yet.' }));
+  dash.draw('trend-eval', (el) => lineChart(el, G('evals') || [], { label: 'Aggregate eval score per weekly run', y: (r) => r.score, domain: (rows) => [Math.min(90, d3.min(rows, (r) => r.score)), 100], fmt: (v) => v + '%', xl: (r) => day(new Date(r.at)), tip: (r) => ['Eval run ' + stamp(new Date(r.at)) + ' UTC', 'score ' + r.score + '%', r.checks + ' checks, ' + r.cases + ' cases', 'skills covered ' + r.skillsCovered + '/' + r.skillsTotal], ci: 2, empty: 'No weekly eval run recorded yet.' }));
+
+  dash.draw('daily', (el) => {
+    const rows = G('daily');
+    if (!rows || !rows.length) { el.replaceChildren(mk('div', 'empty', rows ? 'No runs on main yet.' : '—')); return; }
+    const { svg, w, h } = frame(el, 220, 'Test executions per day by outcome'), m = { t: 18, r: 12, b: 28, l: 46 };
+    const xs = d3.scaleBand().domain(rows.map((_, i) => i)).range([m.l, w - m.r]).padding(0.3);
+    const ys = d3.scaleLinear().domain([0, d3.max(rows, (d) => d.passed + d.flaky + d.failed)]).nice().range([h - m.b, m.t]);
+    yAxis(svg, ys, m, w, (v) => v);
+    const parts = [['passed', 'var(--color-ok)'], ['flaky', 'var(--color-warn)'], ['failed', 'var(--color-bad)']];
+    rows.forEach((d, i) => {
+      let acc = 0;
+      parts.forEach(([k, c]) => { if (d[k]) { svg.append('rect').attr('x', xs(i)).attr('width', xs.bandwidth()).attr('y', ys(acc + d[k])).attr('height', ys(acc) - ys(acc + d[k])).style('fill', c); acc += d[k]; } });
+      svg.append('text').attr('x', xs(i) + xs.bandwidth() / 2).attr('y', ys(acc) - 4).attr('text-anchor', 'middle').text(acc);
+    });
+    xLabels(svg, rows.map((d) => day(new Date(d.date + 'T00:00:00Z'))), (i) => xs(i) + xs.bandwidth() / 2, m, h, w);
+    const t = tip(el);
+    svg.on('pointermove', (ev) => {
+      const px = ev.offsetX * (w / el.clientWidth); let bi = 0;
+      rows.forEach((d, i) => { if (Math.abs(xs(i) + xs.bandwidth() / 2 - px) < Math.abs(xs(bi) + xs.bandwidth() / 2 - px)) bi = i; });
+      const d = rows[bi];
+      showTip(el, t, [day(new Date(d.date + 'T00:00:00Z')), d.passed + ' passed', d.flaky + ' flaky', d.failed + ' failed', d.runs + ' run(s), pass rate ' + pct(d.passRate)], (xs(bi) + xs.bandwidth() / 2) * (el.clientWidth / w), ys(d.passed + d.flaky + d.failed));
+    }).on('pointerleave', () => { t.hidden = true; });
+  });
+
+  // ---- tables
+  const OUT = { p: 'var(--color-ok)', x: 'var(--color-warn)', f: 'var(--color-bad)', s: 'var(--cds-chart-muted)' };
+  function strip(outcomes) {
+    const s = mk('span', 'strip'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', outcomes.split('').map((c) => ({ p: 'passed', x: 'flaky', f: 'failed', s: 'skipped' })[c]).join(', '));
+    outcomes.split('').forEach((c) => { const b = mk('b'); b.style.background = OUT[c]; s.append(b); }); return s;
+  }
+  function row(key, cells) { const tr = mk('tr'); tr.dataset.key = encodeURIComponent(key); cells.forEach((c) => { const td = mk('td', c.cls); if (c.node) td.append(c.node); else td.textContent = c.text; tr.append(td); }); return tr; }
+  dash.draw('t-flaky', (body) => {
+    const rows = G('tests'); body.replaceChildren();
+    if (!rows) return;
+    const list = rows.filter((t) => t.classification === 'flaky' || t.classification === 'watch' || t.classification === 'stable-fail' || t.score > 0).sort((a, b) => b.score - a.score).slice(0, 10);
+    list.forEach((t) => body.append(row(t.id, [{ text: t.title, cls: 't' }, { text: t.project }, { text: t.samples, cls: 'n' }, { text: t.score.toFixed(2), cls: 'n' },
+      { node: mk('span', 'tag ' + t.classification, t.classification) }, { node: strip(t.outcomes) }])));
+  });
+  dash.draw('t-flaky-empty', (el) => {
+    const rows = G('tests'); const n = rows ? rows.filter((t) => t.score > 0 || t.classification === 'stable-fail').length : 1;
+    el.textContent = rows && !n ? 'No test shows an unstable or failing outcome in this window.' : '';
+    el.hidden = !(rows && !n);
+  });
+  dash.draw('t-slow', (body) => {
+    const rows = G('tests'); body.replaceChildren();
+    if (!rows) return;
+    [...rows].sort((a, b) => b.meanMs - a.meanMs).slice(0, 10).forEach((t) => body.append(row(t.id, [{ text: t.title, cls: 't' }, { text: t.project }, { text: fmtMs(t.meanMs), cls: 'n' }, { text: fmtMs(t.p95Ms), cls: 'n' },
+      { text: t.changePct == null ? 'new' : (t.changePct > 0 ? '+' : '') + t.changePct + '%', cls: 'n' }])));
+  });
+  dash.draw('t-runs', (body) => {
+    const rows = G('runs'); body.replaceChildren();
+    if (!rows) return;
+    [...rows].reverse().slice(0, 12).forEach((r) => {
+      const href = safeUrl(r.url); const when = mk('span');
+      if (href) { const a = mk('a', null, r.startedAt.slice(0, 16).replace('T', ' ')); a.href = href; a.target = '_blank'; a.rel = 'noopener'; when.append(a); } else when.textContent = r.startedAt;
+      body.append(row(String(r.runId), [{ node: when }, { text: r.workflow + ' #' + r.runNumber }, { text: r.branch }, { text: r.event }, { text: r.passed, cls: 'n' }, { text: r.failed, cls: 'n' }, { text: r.flaky, cls: 'n' }, { text: fmtSec(r.durationSec), cls: 'n' }]));
+    });
+  });
+  dash.calc('latestSuites', { inputs: ['eval_suites'], title: 'Suite scores of the latest eval run', description: 'Rows of eval_suites that belong to the newest run',
+    fn: (suites) => { const at = d3.max(suites, (r) => r.at); return suites.filter((r) => r.at === at); } });
+  dash.draw('t-suites', (body) => {
+    const rows = G('latestSuites'); body.replaceChildren();
+    if (!rows) return;
+    rows.forEach((r) => body.append(row(r.suite, [{ text: r.suite }, { text: r.score + '%', cls: 'n' }, { text: r.checks, cls: 'n' }])));
+  });
+  dash.draw('foot', (el) => { const s = sum(); el.textContent = s ? 'Snapshot of the ci-data branch generated ' + stamp(new Date(s.generatedAt)) + ' UTC (' + s.totalRuns + ' runs recorded, ' + s.prRuns + ' of them pull-request runs). Regenerate with npm run dashboard:snapshot.' : ''; });
+})();
+</script>
