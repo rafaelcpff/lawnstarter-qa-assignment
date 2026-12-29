@@ -15,13 +15,15 @@ export default defineConfig({
     ['json', { outputFile: 'playwright-results.json' }],
   ],
   use: {
-    // The app's date-picker popover closes on page scroll; a 900px-high viewport avoids the scroll
-    // that Playwright triggers when clicking 'Next month' (found during the e2e-automation run loop).
-    viewport: { width: 1280, height: 900 },
     baseURL: 'https://dev-signup-web.lawnstarter.com',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } }],
+  // Mobile is the primary experience (the shared demo video is a mobile viewport); desktop is secondary.
+  // Both run the same specs. Chromium emulates the phone, so CI needs only one browser binary.
+  projects: [
+    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },
+  ],
 });

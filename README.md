@@ -34,24 +34,16 @@ Other checks: `npm run typecheck`, `npm run lint`, `npm run evals`.
 - `.github/workflows/pr-gate.yml` - on every PR to `main` (and pushes to `main`): typecheck, lint, tooling evals, then `playwright test --grep @gate`. Report/traces are uploaded as an artifact. Mark the **"@gate E2E tests"** job as a required status check in branch protection to make it a real merge gate.
 - `.github/workflows/evals.yml` - tooling evals when `.claude/**`, `tooling/**`, `docs/**` change, and weekly.
 
-### 3.1 Failure triage (proposal - needs `ANTHROPIC_API_KEY` to use the agent)
-`.github/workflows/triage.yml` runs after a red **PR gate**, downloads the failed run's `playwright-results.json` + traces/screenshots and runs `npm run triage`:
+### 3.1 Failure triage workflow (proposal - agent needs `ANTHROPIC_API_KEY`)
+`.github/workflows/triage.yml` runs **automatically after a red PR gate** (not for green runs, not for fork PRs) or manually via *Run workflow* with a `run_id`. It downloads the failed run's `playwright-results.json` + artifacts and runs `npm run triage`: deterministic parsing/fingerprints, then a **read-only Claude agent** that compares each failure with the code base and decides `test-side | environmental | flaky | product-bug (P0-P3)`, then deterministic **guardrails**, then GitHub issues (de-duplicated) + a PR comment.
 
-1. **Deterministic** (`tooling/triage/parse.ts`): parse the Playwright JSON, fingerprint each failure, rule-based first verdict (network/5xx/browser crash = *environmental*; strict-mode/overlay/test exceptions = *test-side*; retry-pass = *flaky*; outcome assertion mismatch = *candidate product bug*).
-2. **Claude agent** (`tooling/triage/agent.ts` + `rubric.md`): headless `claude -p`, **read-only** (Read/Grep/Glob + `git log|diff|show|blame`). It reads the spec, page objects, recon docs, the failure's screenshot + ARIA snapshot (`error-context.md`) and git history (optionally the product repo) and returns schema-validated JSON: `test-side | environmental | flaky | product-bug | unknown`, and for product bugs **P0-P3** (rubric in `rubric.md`).
-3. **Deterministic guardrails** (`tooling/triage/schema.ts`): output is validated; a `@gate` product bug is at least P1; product-bug with confidence < 0.6 becomes `unknown` (human); a high-confidence environmental signature beats a shaky product-bug claim.
-4. **Publish** (`publish.ts`): product bugs -> issue labelled `bug` + `P0..P3`; test-side -> `test-maintenance`; unknown -> `needs-triage`; environmental/flaky -> summary only. Issues are de-duplicated by fingerprint; a summary is commented on the PR and written to the job summary.
-No key? The workflow still runs in deterministic-only mode (never invents a P-level). To enable the agent: add the repo secret `ANTHROPIC_API_KEY`; optionally uncomment the product-repo checkout.
+- **Needs a secret?** Only for the agent: add repo secret **`ANTHROPIC_API_KEY`** (Settings -> Secrets and variables -> Actions, or `gh secret set ANTHROPIC_API_KEY`). Without it the workflow still runs, deterministic-only, and never invents a P-level. ~$0.15-0.30 per run, capped by `--budget 2`.
+- **Locally, with your own Claude account (no key):** `claude` (log in once), then `npm run triage:local` (dry run; creates nothing) or `npm run triage -- --subscription`.
 
-**Run it locally with your own Claude account (no API key):**
-```bash
-claude            # once: log in with your Claude account (the CLI must be installed: npm i -g @anthropic-ai/claude-code)
-npm run triage:local                 # runs the tests, then triages failures; dry run, creates nothing
-npm run triage -- --subscription     # triage the last playwright-results.json
-npm run triage -- --no-agent         # deterministic only, offline
-npm run triage -- --publish          # also file issues with `gh` (needs `gh auth login`)
-```
-Output: `triage-output/report.md|json`. `--subscription` removes `ANTHROPIC_API_KEY` from the environment so the CLI uses your login. A real run costs ~$0.15-0.30 per triage. Inside Claude Code you can also use `/triage`.
+Full details (trigger table, step by step, key setup, cost/safety, reading verdicts): **[docs/failure-triage.md](docs/failure-triage.md)**.
+
+### 3.2 Viewports: mobile first, desktop second
+`playwright.config.ts` defines two projects that run the same specs: **`mobile`** (Pixel 7, 412x915, touch; the primary experience, matching the demo video) and **`desktop`** (1280x900, secondary). The CI gate runs `@gate` on both (`--project=mobile` first in the report). Run one with `npx playwright test --project=mobile`. Page objects are layout-aware (e.g. date picker modal with OK on mobile vs popover on desktop; Stripe tabs vs accordion; service list vs list+details) and specs stay free of viewport conditionals.
 
 ## 4. The AI tooling
 ### 4.1 What is in the box
@@ -85,12 +77,16 @@ See **[EVALS.md](EVALS.md)**: what was tested, what "good" means, where it faile
 - **Changed after real runs**: 7 failing runs of generated code (see `docs/signup-bush-trimming/run-log.md`) led to the playbook in `e2e-automation/SKILL.md`; the first reviewer rule had false positives; the gate-count contract was wrong (EVALS.md #1-#7).
 - **Rejected**: `force: true` for the `aria-disabled` terms checkbox (hides a real a11y defect) -> real mouse click + documented; `waitForTimeout`; typing into the date field (field ignores typing).
 
-## 6. Findings worth telling the product team
+## 6. Findings worth telling the product team (6-9 found by running on mobile)
 1. Terms-of-service checkbox exposes `aria-disabled="true"` while being clickable - broken for assistive tech and automation.
 2. React-select comboboxes (shrub counts) have no accessible name / label association.
 3. Date-picker popover closes on page scroll and drops the first "Next month" click.
 4. Two Stripe iframes share the title "Secure payment input frame".
-5. Copy drift: brief says "Continue", UI says "Save & continue"; "Every 2 months" is displayed as "Every 8 weeks".
+5. **Mobile**: the Stripe card form is rendered in a narrow, fixed-height iframe that clips "Security code" below the fold; Pixel-sized screens show only part of the form.
+6. **Mobile**: the Stripe "Card" accordion header ignores pointer clicks/taps in automation (keyboard Enter works); field labels differ per layout ("Expiration date" vs "Expiration (MM/YY)").
+7. `/services` intermittently shows **"No services yet"** right after a successful booking (needed a reload; recorded as a test annotation, seen on mobile and desktop under load). Possible read-model lag: worth an API/DB check.
+8. Mobile `/services` shows only a list card; details need a tap (not a bug, but the first assertion I wrote passed on hidden text - fixed).
+9. Copy drift: brief says "Continue", UI says "Save & continue"; "Every 2 months" is displayed as "Every 8 weeks".
 
 ## 7. What I'd do next
 Run the pipeline on a second, unseen flow and compare; add an LLM-as-judge rubric with a labelled golden set; test-data cleanup/seed API instead of accumulating dev customers; contract tests on the quote API; a post-deploy `@regression` nightly job; mobile viewport project once the popover issue is fixed.

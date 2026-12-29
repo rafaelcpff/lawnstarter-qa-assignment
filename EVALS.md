@@ -33,6 +33,9 @@ Graders are intentionally LLM-free: repeatable, free, and runnable in CI (`evals
 | 6 | Reviewer flagged a legitimate `.first()` ("first selectable day") | Rule has no escape hatch -> would train people to ignore it | Added justified-exception syntax `// e2e-allow:<rule> <reason>` (reason mandatory) |
 | 7 | Generated spec failed 7 times in the run loop, then flaked 2/6 | See `docs/signup-bush-trimming/run-log.md` | Playbook in `e2e-automation/SKILL.md` updated with each lesson |
 
+## Round 2: mobile-first viewport (new trip-ups for the automation skill)
+Adding the Pixel 7 project to an already-green desktop test produced 7 new failure modes (table in `docs/signup-bush-trimming/run-log.md`, #11-#17): modal vs popover date picker, collapsed Stripe accordion that ignores pointer events, layout-dependent accessible names, clipped iframe, sticky bar covering the checkbox, assertion that passed on hidden text, intermittent empty `/services`. All were folded into the `e2e-automation` playbook. Lesson for the tooling: **desktop green is not evidence for mobile**, so the skill now requires 3/3 on every project, mobile first. Eval gap: the deterministic `automation` grader cannot see viewport coverage; next step is a check that `playwright.config.ts` defines a mobile project and that gate tests run on it.
+
 ## Failure-triage agent: results
 | Check | Result |
 |---|---|

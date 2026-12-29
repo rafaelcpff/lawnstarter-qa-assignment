@@ -5,3 +5,4 @@
 - Assertions: web-first only; assert outcome on the final page (e.g. services list contains the new service)
 - One flow per spec; no shared state between tests; each test creates its own user
 - CI: retries=1 only; trace on first retry/failure
+- Projects: `mobile` (Pixel 7, primary) and `desktop` (secondary); every gate test must pass on both. Page objects absorb layout differences.

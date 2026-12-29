@@ -16,7 +16,7 @@ Never hand back unrun code. The deliverable is a test that **passed locally 3x i
 3. **Test data** in `tests/fixtures/test-data.ts`: unique email per run (`qa+<timestamp>-<rand>@example.com`), test card constants. No secrets in code; env overrides.
 4. **Spec** in `tests/e2e/<area>/<flow>.spec.ts`: title and tags mirror the feature (`{ tag: ['@gate','@signup'] }`), use `test.step` per feature step, final assertions on the system of record.
 5. **Run loop** (max 5 iterations): `npx playwright test <spec> --headed` (first) -> read failure + trace/screenshot -> fix locator/wait *root cause* (never add sleeps, never `force: true`, never raise timeouts to hide a problem).
-6. **Stability**: `npx playwright test <spec> --repeat-each=3 --workers=1` must be 3/3 green.
+6. **Stability**: `npx playwright test <spec> --repeat-each=3` must be 3/3 green **on every project** (mobile first, then desktop). Mobile is the primary viewport: build and debug the mobile run first.
 7. `npm run typecheck && npm run lint` must be clean.
 8. Run the `e2e-code-review` skill on the result; fix blocking findings.
 9. Write `docs/<flow>/run-log.md`: iterations, failures + root cause, final command output summary.
@@ -36,3 +36,10 @@ Element not found -> check iframe (payment), shadow DOM, or role/name mismatch i
 - **Text split across nodes** ("Active:" + "Every 8 weeks" without a space): use regex with `\s*`.
 - **Responsive duplicates** (hidden mobile header copies): `exact: true` and/or `.filter({ visible: true })`.
 - **Displayed vs stored labels** differ ("Every 2 months" renders as "Every 8 weeks"): assert what the user sees, note the mapping in the feature.
+
+- **Mobile vs desktop** (mobile is primary): never assume one layout. Date pickers, payment widgets and master/detail screens differ. Branch on the *DOM that exists* (`count()`/`isVisible()` on a distinguishing control) inside the page object, and use the `isMobile` fixture in specs only when the user journey itself differs.
+- **Accessible names differ per layout** ("Expiration date" vs "Expiration (MM/YY)"): match with a regex on the stable part.
+- **Clipped/third-party iframes**: when `fill()` can't pass its visibility check, `focus()` + `keyboard.type()` is acceptable; verify the value afterwards.
+- **Pointer events ignored by widgets** (Stripe accordion on mobile): keyboard activation (`focus()` + `Enter`) is the sanctioned alternative to `force: true`. Decide on state attributes (`aria-expanded`), never toggle blindly.
+- **`toContainText` passes on hidden text**: pair it with `toBeVisible()`.
+- **Intermittent empty states after a successful action**: if tolerated with a reload, annotate the test (`test.info().annotations.push({type:'issue',...})`) so the report shows it; never hide it silently.
