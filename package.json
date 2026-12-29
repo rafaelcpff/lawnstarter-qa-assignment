@@ -1,0 +1,26 @@
+{
+  "name": "lawnstarter-qa-assignment",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI tooling (skills, commands, agents, evals) + Playwright/TypeScript test for the LawnStarter sign-up flow",
+  "scripts": {
+    "test": "playwright test",
+    "test:gate": "playwright test --grep @gate",
+    "test:headed": "playwright test --headed",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "recon": "tsx tooling/recon.ts",
+    "evals": "tsx tooling/evals/run-evals.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-playwright": "^2.12.3",
+    "tsx": "^4.23.17",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0"
+  }
+}

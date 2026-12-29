@@ -1,0 +1,38 @@
+# How the AI tooling was evaluated
+
+## What was tested
+| Suite | Input | What "good" means (deterministic grader in `tooling/evals/run-evals.ts`) |
+|---|---|---|
+| `risk` | The real sign-up risk analysis + a deliberately bad one (unsorted, all scores max, 5 gates, missing sections) | All 6 required sections; rows sorted by score; score = L x I; scores discriminate; <= 3 distinct gate scenarios; every step S1..S7 covered |
+| `gherkin` | The real feature + a bad one (click/css/xpath wording, no tags, no Given) | Parses; has `@gate` and a `@negative`/`@regression`; no implementation words; `# Risk:` trace per scenario; covers shrubs / frequency / card / skip / services |
+| `automation` | The real spec + a bad spec | No forbidden constructs (sleep, networkidle, force, xpath, nth, `.only`, hard-coded email); tagged `@gate`; `test.step`; web-first assertions; asserts on the services outcome. **Live run**: `EVALS_LIVE=1 npm run evals` runs `@gate` x3 |
+| `review` | Seeded-bug spec (9 defects) + clean spec | Reviewer rules must find **9/9** seeded defects and report **0** on the clean spec (false-positive check) |
+
+Graders are intentionally LLM-free: repeatable, free, and runnable in CI (`evals.yml`, and as a step in `pr-gate.yml`). The LLM-driven part (the skills) is judged by the *artifacts* it produces. The ultimate end-to-end eval is: does the generated test pass 3/3 (`--repeat-each`) against the real dev site.
+
+## Inputs meant to trip the tooling (and results)
+| Trip-up | Where it hit | Result |
+|---|---|---|
+| Page shows a loading interstitial then redirects (cart id in URL) | recon + automation | Recon returned an empty page -> **changed recon to wait for an interactive element** |
+| Controls with no accessible name (react-select) | automation | Scoped via question label; added to playbook |
+| Checkbox exposed as `aria-disabled` | automation | Playwright refuses click; real mouse click after scroll; app a11y defect recorded; added to playbook |
+| Duplicate Stripe iframes, duplicate hidden responsive text | automation | Strict-mode failures -> attribute disambiguation, `exact`, visible filter |
+| Date picker popover closes on scroll / swallows clicks | automation | 2 flaky modes found only by `--repeat-each` -> retry-as-a-unit with outcome assertion; viewport pinned |
+| Brief says "Continue", UI says "Save & continue"; "Every 2 months" shows "Every 8 weeks" | gherkin/automation | Documented in recon notes + feature; assert what users see |
+| Bad fixtures (imperative Gherkin, gate overuse, seeded test smells) | all suites | All rejected / all 9 seeded defects found |
+
+## Where it failed and what I changed
+| # | Failure | Root cause | Change |
+|---|---|---|---|
+| 1 | `review/clean-no-false-positive` failed on first run | `weak-assertion` rule split tests on a regex that produced an empty segment (blank lines) and ignored `test.only(` | Rewrote splitter (multiline, `test.<modifier>(`); regression-protected by the two review cases |
+| 2 | `recon` and eval runner crashed (`TransformError`) | Top-level `await` in a CommonJS package | `"type": "module"` + `allowImportingTsExtensions` |
+| 3 | `recon` captured only the loading screen | Fixed 3s wait | Wait for visible interactive element (30s) |
+| 4 | `risk/signup-happy` failed: "at most 3 gate rows" | One gate scenario legitimately covers several risks; grader counted rows | Contract changed: `Gate?` holds a gate scenario id (`G1`); grader counts distinct ids. SKILL.md + template updated |
+| 5 | `risk/signup-happy` failed: sort order | My own risk table was mis-ordered (R3 10 before R4/R5 12) | Re-sorted; shows grader catches author error |
+| 6 | Reviewer flagged a legitimate `.first()` ("first selectable day") | Rule has no escape hatch -> would train people to ignore it | Added justified-exception syntax `// e2e-allow:<rule> <reason>` (reason mandatory) |
+| 7 | Generated spec failed 7 times in the run loop, then flaked 2/6 | See `docs/signup-bush-trimming/run-log.md` | Playbook in `e2e-automation/SKILL.md` updated with each lesson |
+
+## Known limits / next steps
+- Graders check structure, not semantic quality (e.g. whether a risk score is *reasonable*). A next step is an LLM-as-judge rubric with a human-labelled golden set.
+- Only one real flow automated; the pipeline has not yet been exercised on a flow it has never seen. Next: run `/automate-flow` on the "one-time lawn mowing" intent and record the delta.
+- Dev data accumulates a customer per run; need a cleanup hook or a dedicated test tenant.
