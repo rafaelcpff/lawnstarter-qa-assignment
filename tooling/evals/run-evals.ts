@@ -7,6 +7,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { lintSpec } from '../lint/e2e-rules.ts';
+import { classify, fingerprint, parseReport } from '../triage/parse.ts';
+import { applyGuardrails, validateAgentOutput } from '../triage/schema.ts';
+import type { Failure, Triage } from '../triage/types.ts';
 
 type Check = { name: string; ok: boolean; detail?: string };
 const read = (p: string) => (existsSync(p) ? readFileSync(p, 'utf8') : '');
@@ -62,6 +65,51 @@ export function reviewFindings(src: string): string[] {
   return [...new Set(lintSpec(src).map((f) => f.rule))];
 }
 
+/** Deterministic triage layer: classifier signatures, fingerprint stability, agent-output validation, policy guardrails. */
+export function gradeTriage(): Check[] {
+  const checks: Check[] = [];
+  const t = (name: string, ok: boolean, detail?: string) => checks.push({ name, ok, detail });
+  const cases: Array<[string, string, string]> = [
+    ['environmental', 'page.goto: net::ERR_NAME_NOT_RESOLVED at https://dev-signup-web.lawnstarter.com/', 'DNS error'],
+    ['environmental', 'page.goto: Timeout 60000ms exceeded.', 'navigation timeout'],
+    ['environmental', 'Error: 503 Service Unavailable', '503'],
+    ['test-side', "Error: locator.fill: strict mode violation: locator('iframe') resolved to 2 elements", 'strict mode'],
+    ['test-side', 'locator.click: Timeout 15000ms exceeded.\n  - <div> intercepts pointer events', 'overlay'],
+    ['test-side', 'TypeError: Cannot read properties of undefined', 'test code error'],
+    ['unknown', 'Error: expect(locator).toBeVisible() failed\nLocator: getByText(/Active:/)\nError: element(s) not found', 'outcome assertion -> candidate product bug, NOT test-side'],
+    ['unknown', 'something totally unfamiliar', 'no signature'],
+  ];
+  for (const [want, err, label] of cases) t(`classify: ${label} -> ${want}`, classify(err, 'failed').verdict === want, classify(err, 'failed').verdict);
+  t('classify: retry-pass -> flaky', classify('anything', 'flaky').verdict === 'flaky');
+  t('classify: env wins over assertion when both match', classify('expect(locator).toBeVisible() failed\npage.goto: net::ERR_CONNECTION_REFUSED', 'failed').verdict === 'environmental');
+  t('fingerprint stable across ids/timestamps/urls',
+    fingerprint('a', 'Error at https://x.com/cart/ABCDEF123456XYZ/p 2026-12-29T10:00:01Z 123 items') === fingerprint('a', 'Error at https://x.com/cart/ZZZZZZ999999AAA/p 2027-01-02T11:11:11Z 456 items'));
+  t('fingerprint differs per test', fingerprint('a', 'boom') !== fingerprint('b', 'boom'));
+
+  const real = parseReport(JSON.parse(read('tooling/triage/fixtures/real-outcome-mismatch.json')));
+  t('parse: real Playwright report -> 1 failure with tags', real.failures.length === 1 && real.failures[0].tags.includes('@gate'), String(real.failures.length));
+  t('parse: real outcome mismatch is not auto-blamed on the test', real.failures[0]?.preliminary.verdict === 'unknown');
+
+  const f = (over: Partial<Failure> = {}): Failure => ({ fingerprint: 'fp1', title: 'T', file: 'f', line: 1, tags: ['@gate'], status: 'failed', retries: 0, error: 'e', attachments: [], preliminary: { verdict: 'unknown', confidence: 'low', signals: [] }, ...over });
+  const tri = (over: Partial<Triage> = {}): Triage => ({ fingerprint: 'fp1', verdict: 'product-bug', confidence: 0.9, severity: 'P3', reasoning: 'r', evidence: ['x'], suggestedAction: 'a', ...over });
+  t('validate: accepts well-formed output', validateAgentOutput({ triages: [tri()] }, [f()]).ok);
+  t('validate: rejects product-bug without severity', !validateAgentOutput({ triages: [tri({ severity: null })] }, [f()]).ok);
+  t('validate: rejects severity on non-bug', !validateAgentOutput({ triages: [tri({ verdict: 'test-side', severity: 'P2' })] }, [f()]).ok);
+  t('validate: rejects invented fingerprint', !validateAgentOutput({ triages: [tri({ fingerprint: 'nope' })] }, [f()]).ok);
+  t('validate: rejects missing failure', !validateAgentOutput({ triages: [] }, [f()]).ok);
+  t('validate: rejects garbage', !validateAgentOutput('lol', [f()]).ok);
+  t('guardrail: @gate product-bug P3 raised to P1', applyGuardrails(tri({ severity: 'P3' }), f()).severity === 'P1');
+  t('guardrail: @gate P0 stays P0', applyGuardrails(tri({ severity: 'P0' }), f()).severity === 'P0');
+  t('guardrail: non-gate P3 stays P3', applyGuardrails(tri({ severity: 'P3' }), f({ tags: ['@regression'] })).severity === 'P3');
+  const low = applyGuardrails(tri({ confidence: 0.4, severity: 'P1' }), f());
+  t('guardrail: low-confidence product-bug -> unknown, no P-label', low.verdict === 'unknown' && low.severity === null);
+  const env = applyGuardrails(tri({ confidence: 0.7 }), f({ preliminary: { verdict: 'environmental', confidence: 'high', signals: ['network error'] } }));
+  t('guardrail: env signature beats shaky product-bug', env.verdict === 'environmental' && env.severity === null);
+  const sure = applyGuardrails(tri({ confidence: 0.95 }), f({ preliminary: { verdict: 'environmental', confidence: 'high', signals: ['network error'] } }));
+  t('guardrail: confident product-bug survives env signature', sure.verdict === 'product-bug');
+  return checks;
+}
+
 const results: Array<{ suite: string; id: string; pass: boolean; detail: string }> = [];
 function record(suite: string, id: string, checks: Check[], expectFail = false) {
   const failed = checks.filter((c) => !c.ok);
@@ -88,6 +136,7 @@ if (run('automation')) {
     record('automation', 'live-run-x3', [{ name: 'playwright exit 0', ok: r.status === 0 }]);
   }
 }
+if (run('triage')) record('triage', 'deterministic-layer', gradeTriage());
 if (run('review')) {
   const seeded = ['hard-sleep', 'xpath', 'nth-locator', 'force-click', 'hardcoded-email', 'networkidle', 'no-gate-tag', 'only', 'weak-assertion'];
   const got = reviewFindings(read('tooling/evals/fixtures/bad.spec.ts'));

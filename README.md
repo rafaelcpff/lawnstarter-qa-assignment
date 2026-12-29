@@ -34,6 +34,25 @@ Other checks: `npm run typecheck`, `npm run lint`, `npm run evals`.
 - `.github/workflows/pr-gate.yml` - on every PR to `main` (and pushes to `main`): typecheck, lint, tooling evals, then `playwright test --grep @gate`. Report/traces are uploaded as an artifact. Mark the **"@gate E2E tests"** job as a required status check in branch protection to make it a real merge gate.
 - `.github/workflows/evals.yml` - tooling evals when `.claude/**`, `tooling/**`, `docs/**` change, and weekly.
 
+### 3.1 Failure triage (proposal - needs `ANTHROPIC_API_KEY` to use the agent)
+`.github/workflows/triage.yml` runs after a red **PR gate**, downloads the failed run's `playwright-results.json` + traces/screenshots and runs `npm run triage`:
+
+1. **Deterministic** (`tooling/triage/parse.ts`): parse the Playwright JSON, fingerprint each failure, rule-based first verdict (network/5xx/browser crash = *environmental*; strict-mode/overlay/test exceptions = *test-side*; retry-pass = *flaky*; outcome assertion mismatch = *candidate product bug*).
+2. **Claude agent** (`tooling/triage/agent.ts` + `rubric.md`): headless `claude -p`, **read-only** (Read/Grep/Glob + `git log|diff|show|blame`). It reads the spec, page objects, recon docs, the failure's screenshot + ARIA snapshot (`error-context.md`) and git history (optionally the product repo) and returns schema-validated JSON: `test-side | environmental | flaky | product-bug | unknown`, and for product bugs **P0-P3** (rubric in `rubric.md`).
+3. **Deterministic guardrails** (`tooling/triage/schema.ts`): output is validated; a `@gate` product bug is at least P1; product-bug with confidence < 0.6 becomes `unknown` (human); a high-confidence environmental signature beats a shaky product-bug claim.
+4. **Publish** (`publish.ts`): product bugs -> issue labelled `bug` + `P0..P3`; test-side -> `test-maintenance`; unknown -> `needs-triage`; environmental/flaky -> summary only. Issues are de-duplicated by fingerprint; a summary is commented on the PR and written to the job summary.
+No key? The workflow still runs in deterministic-only mode (never invents a P-level). To enable the agent: add the repo secret `ANTHROPIC_API_KEY`; optionally uncomment the product-repo checkout.
+
+**Run it locally with your own Claude account (no API key):**
+```bash
+claude            # once: log in with your Claude account (the CLI must be installed: npm i -g @anthropic-ai/claude-code)
+npm run triage:local                 # runs the tests, then triages failures; dry run, creates nothing
+npm run triage -- --subscription     # triage the last playwright-results.json
+npm run triage -- --no-agent         # deterministic only, offline
+npm run triage -- --publish          # also file issues with `gh` (needs `gh auth login`)
+```
+Output: `triage-output/report.md|json`. `--subscription` removes `ANTHROPIC_API_KEY` from the environment so the CLI uses your login. A real run costs ~$0.15-0.30 per triage. Inside Claude Code you can also use `/triage`.
+
 ## 4. The AI tooling
 ### 4.1 What is in the box
 | Skill (`.claude/skills/*/SKILL.md`) | Command | Agent (`.claude/agents`) | Output |

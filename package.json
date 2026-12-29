@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "recon": "tsx tooling/recon.ts",
-    "evals": "tsx tooling/evals/run-evals.ts"
+    "evals": "tsx tooling/evals/run-evals.ts",
+    "triage": "tsx tooling/triage/triage.ts",
+    "triage:local": "playwright test; tsx tooling/triage/triage.ts --subscription"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
