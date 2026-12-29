@@ -8,7 +8,12 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : undefined,
-  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
+  // The JSON report feeds the failure-triage tooling (tooling/triage).
+  reporter: [
+    process.env.CI ? (['github'] as const) : (['list'] as const),
+    ['html', { open: 'never' }],
+    ['json', { outputFile: 'playwright-results.json' }],
+  ],
   use: {
     // The app's date-picker popover closes on page scroll; a 900px-high viewport avoids the scroll
     // that Playwright triggers when clicking 'Next month' (found during the e2e-automation run loop).

@@ -1,0 +1,248 @@
+{
+  "config": {
+    "argv": [
+      "/Users/user/.nvm/versions/node/v26.15.1/bin/node",
+      "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/node_modules/.bin/playwright",
+      "test",
+      "--grep",
+      "@gate"
+    ],
+    "configFile": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/playwright.config.ts",
+    "rootDir": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/e2e",
+        "snapshotDir": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 120000,
+        "use": {
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "baseURL": "https://dev-signup-web.lawnstarter.com",
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "video": "retain-on-failure",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Safari/537.36",
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "playwright-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 6,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "signup/bush-trimming.spec.ts",
+      "file": "signup/bush-trimming.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "new customer signs up for bush trimming and sees the service in My Services",
+          "ok": false,
+          "tags": [
+            "gate",
+            "signup"
+          ],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 46229,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/Active:\\s*Every 9 weeks/)\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText(/Active:\\s*Every 9 weeks/) with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/Active:\\s*Every 9 weeks/)\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/Active:\\s*Every 9 weeks/)\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText(/Active:\\s*Every 9 weeks/) with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/Active:\\s*Every 9 weeks/)\u001b[22m\n\n    at ServicesPage.expectService (/Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/pages/ServicesPage.ts:14:78)\n    at /Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/e2e/signup/bush-trimming.spec.ts:53:7\n    at /Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/e2e/signup/bush-trimming.spec.ts:50:5",
+                    "location": {
+                      "file": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/pages/ServicesPage.ts",
+                      "column": 78,
+                      "line": 14
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39m../pages/ServicesPage.ts:14\n\n \u001b[90m 12 |\u001b[39m     \u001b[36mawait\u001b[39m expect(\u001b[36mthis\u001b[39m\u001b[33m.\u001b[39mpage\u001b[33m.\u001b[39mgetByText(service\u001b[33m,\u001b[39m { exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m.\u001b[39mfilter({ visible\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m }))\u001b[33m.\u001b[39mnot\u001b[33m.\u001b[39mtoHaveCount(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 13 |\u001b[39m     \u001b[90m// The DOM renders \"Active:\" and the frequency in separate nodes (no space between), hence \\s*.\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 14 |\u001b[39m     \u001b[36mawait\u001b[39m expect(\u001b[36mthis\u001b[39m\u001b[33m.\u001b[39mpage\u001b[33m.\u001b[39mgetByText(\u001b[36mnew\u001b[39m \u001b[33mRegExp\u001b[39m(\u001b[32m`Active:\\\\s*${frequency}`\u001b[39m)))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                              \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 15 |\u001b[39m   }\n \u001b[90m 16 |\u001b[39m\n \u001b[90m 17 |\u001b[39m   \u001b[36masync\u001b[39m expectQuoteDetail(label\u001b[33m:\u001b[39m \u001b[33mRegExp\u001b[39m\u001b[33m,\u001b[39m value\u001b[33m:\u001b[39m string) {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/pages/ServicesPage.ts",
+                        "column": 78,
+                        "line": 14
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/Active:\\s*Every 9 weeks/)\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText(/Active:\\s*Every 9 weeks/) with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/Active:\\s*Every 9 weeks/)\u001b[22m\n\n\n   at ../pages/ServicesPage.ts:14\n\n  12 |     await expect(this.page.getByText(service, { exact: true }).filter({ visible: true })).not.toHaveCount(0);\n  13 |     // The DOM renders \"Active:\" and the frequency in separate nodes (no space between), hence \\s*.\n> 14 |     await expect(this.page.getByText(new RegExp(`Active:\\\\s*${frequency}`))).toBeVisible();\n     |                                                                              ^\n  15 |   }\n  16 |\n  17 |   async expectQuoteDetail(label: RegExp, value: string) {\n    at ServicesPage.expectService (/Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/pages/ServicesPage.ts:14:78)\n    at /Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/e2e/signup/bush-trimming.spec.ts:53:7\n    at /Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/e2e/signup/bush-trimming.spec.ts:50:5"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "Select bush trimming options: full yard, 3 small shrubs",
+                      "duration": 8282
+                    },
+                    {
+                      "title": "Schedule every 2 months with a new start date",
+                      "duration": 3816
+                    },
+                    {
+                      "title": "Create account, pay with test card, accept terms and book",
+                      "duration": 3106
+                    },
+                    {
+                      "title": "Skip extra services and save property details",
+                      "duration": 9752
+                    },
+                    {
+                      "title": "Bush trimming is listed in My Services with the chosen plan",
+                      "duration": 18617,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/Active:\\s*Every 9 weeks/)\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText(/Active:\\s*Every 9 weeks/) with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/Active:\\s*Every 9 weeks/)\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/Active:\\s*Every 9 weeks/)\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText(/Active:\\s*Every 9 weeks/) with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/Active:\\s*Every 9 weeks/)\u001b[22m\n\n    at ServicesPage.expectService (/Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/pages/ServicesPage.ts:14:78)\n    at /Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/e2e/signup/bush-trimming.spec.ts:53:7\n    at /Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/e2e/signup/bush-trimming.spec.ts:50:5",
+                        "location": {
+                          "file": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/pages/ServicesPage.ts",
+                          "column": 78,
+                          "line": 14
+                        },
+                        "snippet": "\u001b[90m   at \u001b[39m../pages/ServicesPage.ts:14\n\n \u001b[90m 12 |\u001b[39m     \u001b[36mawait\u001b[39m expect(\u001b[36mthis\u001b[39m\u001b[33m.\u001b[39mpage\u001b[33m.\u001b[39mgetByText(service\u001b[33m,\u001b[39m { exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m.\u001b[39mfilter({ visible\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m }))\u001b[33m.\u001b[39mnot\u001b[33m.\u001b[39mtoHaveCount(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 13 |\u001b[39m     \u001b[90m// The DOM renders \"Active:\" and the frequency in separate nodes (no space between), hence \\s*.\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 14 |\u001b[39m     \u001b[36mawait\u001b[39m expect(\u001b[36mthis\u001b[39m\u001b[33m.\u001b[39mpage\u001b[33m.\u001b[39mgetByText(\u001b[36mnew\u001b[39m \u001b[33mRegExp\u001b[39m(\u001b[32m`Active:\\\\s*${frequency}`\u001b[39m)))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                              \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 15 |\u001b[39m   }\n \u001b[90m 16 |\u001b[39m\n \u001b[90m 17 |\u001b[39m   \u001b[36masync\u001b[39m expectQuoteDetail(label\u001b[33m:\u001b[39m \u001b[33mRegExp\u001b[39m\u001b[33m,\u001b[39m value\u001b[33m:\u001b[39m string) {"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-29T14:36:42.765Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/test-results/signup-bush-trimming-new-c-1052a--the-service-in-My-Services-chromium/test-failed-1.png"
+                    },
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/test-results/signup-bush-trimming-new-c-1052a--the-service-in-My-Services-chromium/video.webm"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/test-results/signup-bush-trimming-new-c-1052a--the-service-in-My-Services-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/test-results/signup-bush-trimming-new-c-1052a--the-service-in-My-Services-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/user/orca/workspaces/lawnstarter-assignment/main-2/tests/pages/ServicesPage.ts",
+                    "column": 78,
+                    "line": 14
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "3653c4e1058b8d3dce8c-b1b23308c0a333ac852e",
+          "file": "signup/bush-trimming.spec.ts",
+          "line": 10,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-29T14:36:42.249Z",
+    "duration": 47984.877,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
