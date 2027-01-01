@@ -1,6 +1,6 @@
 # Flaky test report
 
-Window: last 14 days · scope: `main` · 8 runs · min 5 samples · flaky if score ≥ 0.1 · generated 2026-12-31T16:01:44.859Z
+Window: last 14 days · scope: `main` · 9 runs · min 5 samples · flaky if score ≥ 0.1 · generated 2027-01-01T16:25:23.054Z
 
 | flaky | watch | stable-fail | stable-pass | insufficient data |
 |---|---|---|---|---|
