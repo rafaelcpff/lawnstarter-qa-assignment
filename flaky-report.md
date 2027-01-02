@@ -1,10 +1,10 @@
 # Flaky test report
 
-Window: last 14 days · scope: `main` · 9 runs · min 5 samples · flaky if score ≥ 0.1 · generated 2027-01-01T16:25:23.054Z
+Window: last 14 days · scope: `main` · 10 runs · min 5 samples · flaky if score ≥ 0.1 · generated 2027-01-02T15:08:51.823Z
 
 | flaky | watch | stable-fail | stable-pass | insufficient data |
 |---|---|---|---|---|
-| **0** | 0 | **0** | 50 | 13 |
+| **0** | 0 | **0** | 62 | 1 |
 
 ## Flakiest tests (top 10)
 
